@@ -20,8 +20,12 @@ a long test or build run — say how long you expect it to take and at what cloc
 estimate on the plan's steps. Mark it as an estimate, not a promise. If it slips by more than about a third, say so
 with the new finish time.
 
+- The finish clock time is required, not optional: a duration alone ("about 30-40 minutes") is incomplete, because
+  the user needs to know when to come back. State both, for example "about 30-40 minutes, done around 23:20 WITA".
 - Get the current time from the system (`date`) instead of guessing, and give the finish time in the user's local
-  time zone (the one `date` reports), for example "about 40 minutes, done around 15:20 local time".
+  time zone (the one `date` reports). For a range, give the end of the range, or both ends ("23:00-23:20 WITA").
+- Repeat the clock time in every later status update and in the final report of that long task, and convert it again
+  if the estimate slips.
 
 ### Hard gate
 
