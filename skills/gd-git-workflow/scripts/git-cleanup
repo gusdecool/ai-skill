@@ -1,16 +1,21 @@
 #!/usr/bin/env bash
-# Removes branches and worktrees whose pull request is decided, so none pile up. Never asks, never loses work.
+# Removes branches and worktrees whose pull request is decided and whose Jira ticket is Done, so none pile up. Never
+# asks, never loses work.
 # Usage: git-cleanup [--dry-run]     (run inside the repo or any of its worktrees; one repo per run)
 # Rules, per local branch other than the default branch:
 #   - PR merged and the branch tip is inside the PR head: remove its worktree, delete the local branch and the remote
 #     branch.
 #   - PR closed without a merge and the tip is already on the remote: remove its worktree and the local branch; the
 #     remote branch stays, so the work is kept.
+#   - A merged or pushed-closed PR is not enough on its own: the branch is removed only when the Jira ticket named at
+#     the start of the branch name (e.g. "bm-311" -> BM-311) is Done. A branch with no ticket key is kept, because
+#     Done cannot be confirmed. If Jira cannot be read the branch is kept and the line says why; never delete.
 #   - PR open, no PR, tip not pushed, PR state unreadable, uncommitted changes, or it is the current worktree: keep it
 #     and say why on its line.
 # Prints one line per branch: "deleted <branch>" or "kept <branch>: <reason>". Exit 0 unless git itself fails.
 # A branch checked out in the main checkout makes that checkout switch to the default branch first (when clean).
-# Env: GH_TOKEN (for repos that need another GitHub account), ORCA_BIN (default: orca from PATH, optional).
+# Env: GH_TOKEN (for repos that need another GitHub account), ORCA_BIN (default: orca from PATH, optional),
+#      BOARD_TICKET_CLI (default: the gd-board-worker board-ticket-cli next to this skill).
 set -uo pipefail
 
 dry=false
@@ -19,6 +24,10 @@ case "${1:-}" in
   "") ;;
   *) echo "git-cleanup: usage: git-cleanup [--dry-run]" >&2; exit 2 ;;
 esac
+
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)" || exit 2
+board_cli="${BOARD_TICKET_CLI:-$script_dir/../../gd-board-worker/scripts/board-ticket-cli}"
+[ -x "$board_cli" ] || board_cli="$(command -v board-ticket-cli || true)"
 
 current="$(git rev-parse --show-toplevel)" || exit 2
 main="$(cd "$(git rev-parse --path-format=absolute --git-common-dir)/.." && pwd)" || exit 2
@@ -57,9 +66,45 @@ pr_state() {
   echo "$seen"
 }
 
+# Prints the Jira key of a branch whose name starts with one (e.g. "bm-311-fix" -> "BM-311"), or nothing.
+ticket_key() {
+  local b="$1" key
+  if [[ "$b" =~ ^([A-Za-z][A-Za-z0-9]*)-([0-9]+)(-|$) ]]; then
+    key="${BASH_REMATCH[1]}-${BASH_REMATCH[2]}"
+    printf '%s\n' "$key" | tr '[:lower:]' '[:upper:]'
+  fi
+}
+
+# Prints the Jira status of a ticket (Done, In progress, ...), or "unreadable: <reason>" when Jira cannot be read.
+# Never prints the Jira token; board-ticket-cli keeps credentials out of its errors.
+ticket_status() {
+  local key="$1" out err reason
+  if [ -z "$board_cli" ] || [ ! -x "$board_cli" ]; then
+    echo "unreadable: board-ticket-cli not found"
+    return
+  fi
+  err="$(mktemp)" || { echo "unreadable: could not run board-ticket-cli"; return; }
+  if out="$("$board_cli" status "$key" 2>"$err")"; then
+    rm -f "$err"
+    if [ -n "$out" ]; then
+      printf '%s\n' "$out"
+    else
+      echo "unreadable: no status returned"
+    fi
+  else
+    reason="$(head -n1 "$err" 2>/dev/null || true)"
+    rm -f "$err"
+    if [ -n "$reason" ]; then
+      echo "unreadable: $reason"
+    else
+      echo "unreadable: board-ticket-cli failed"
+    fi
+  fi
+}
+
 # Deletes one branch (and its worktree) when the rules allow it, and prints its result line.
 clean_branch() {
-  local b="$1" tip state wt on_remote=false
+  local b="$1" tip state wt on_remote=false key status
   tip="$(git rev-parse "refs/heads/$b")"
   state="$(pr_state "$tip" "$b")"
   git ls-remote --exit-code --heads origin "$b" >/dev/null 2>&1 && on_remote=true
@@ -71,6 +116,17 @@ clean_branch() {
       if ! $on_remote || ! git merge-base --is-ancestor "$tip" "origin/$b" 2>/dev/null; then
         echo "kept $b: PR closed but commits are not pushed"; return
       fi ;;
+  esac
+  # A merged or pushed-closed PR is not enough on its own: the ticket must be Done too.
+  key="$(ticket_key "$b")"
+  if [ -z "$key" ]; then
+    echo "kept $b: no Jira ticket in the branch name; cannot confirm Done"; return
+  fi
+  status="$(ticket_status "$key")"
+  case "$status" in
+    Done) ;;
+    unreadable*) echo "kept $b: Jira status unreadable for $key (${status#unreadable: })"; return ;;
+    *) echo "kept $b: ticket $key is $status"; return ;;
   esac
   wt="$(worktree_of "$b")"
   if [ -n "$wt" ]; then
