@@ -108,7 +108,8 @@ Why: a session chained the bases of three PRs by hand, the owner expected a GitH
 
 ## Push and clean up (no questions)
 
-Never ask the user whether to push or clean up; the script below decides from the PR state, so nothing waits on them.
+Never ask the user whether to push or clean up; the script below decides from the PR state and the ticket status, so
+nothing waits on them.
 Why: the user wants fewer human steps, and a stale branch plus an abandoned worktree piled up in ai-skill (19 local
 branches whose remote was already gone) because nothing removed them after the merge.
 
@@ -118,12 +119,13 @@ branches whose remote was already gone) because nothing removed them after the m
 - At the end of every session, and right after the user says a PR is merged or closed, run
   `~/.agents/skills/gd-git-workflow/scripts/git-cleanup` from the main checkout of each repo you touched. It runs
   `git fetch --prune`, then per local branch:
-  - PR merged: removes the worktree, deletes the local branch and the remote branch.
-  - PR closed without a merge: removes the worktree and the local branch only when everything is already on the
-    remote; the remote branch stays, so the work is kept.
-  - PR open, no PR, unpushed commits, uncommitted changes, or the current worktree: keeps it and prints why.
+  - PR merged and the branch's ticket is Done: removes the worktree, deletes the local branch and the remote branch.
+  - PR closed without a merge and the branch's ticket is Done: removes the worktree and the local branch only when
+    everything is already on the remote; the remote branch stays, so the work is kept.
+  - Ticket not Done, no Jira key in the branch name, Jira unreadable, PR open, no PR, unpushed commits, uncommitted
+    changes, or the current worktree: keeps it and prints why. A merged PR alone is never enough.
   Report its output, and name each kept branch with its reason. Why: the script never deletes unmerged or unpushed
-  work, so it is safe to run without asking; `--dry-run` shows what it would do.
+  work, or a branch whose ticket is not Done, so it is safe to run without asking; `--dry-run` shows what it would do.
 - Squash merges make `git branch --merged` useless; trust the script (it asks GitHub for the PR state), not that
   command.
 - The default branch is whatever `origin/HEAD` says (`master` in some repos), never assume `main`.
@@ -141,6 +143,20 @@ Decide where work is tracked before you create any issue, ticket, epic or card.
   project board in a repo that tracks work in Jira with GitHub Issues turned off, and the user had to say "no GitHub
   issues, we're using Jira now". Nothing in the skill said how to choose.
 - Everything under "Project board" below applies only when the tracker is GitHub.
+
+## Jira ticket status
+
+Keep the ticket's status correct when the work is tracked in Jira, so `git-cleanup` can tell finished work from work
+still in progress. The scripts live in `~/.agents/skills/gd-board-worker/scripts/`.
+
+- When you start working on a Jira ticket, move it to In progress if it is not already: check
+  `~/.agents/skills/gd-board-worker/scripts/board-ticket-cli status <KEY>`, and if it is not `In progress` run
+  `~/.agents/skills/gd-board-worker/scripts/board-set-status <KEY> In progress`. Why: an open ticket left in another
+  status hides that work is running; git-cleanup keys on Done, so the status must reflect reality.
+- When you have confirmed the task is finished (the repo's tests and lint pass and the PR state is verified), move the
+  ticket to Done: `~/.agents/skills/gd-board-worker/scripts/board-set-status <KEY> Done`. Why: in BM-311 the worktree
+  was deleted after its PR merged while the ticket was still open; Done is now the only signal that the work is over
+  and the worktree may go.
 
 ## Project board
 
