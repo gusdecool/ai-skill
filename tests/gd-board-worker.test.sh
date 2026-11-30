@@ -685,22 +685,25 @@ tweak_accounts '.result.rateLimits.claude.weekly.usedPercent = 74.9 | .result.ra
 OUT="$(run_provider "$STUB_DIR/accounts.json")"
 assert_eq "without the flag codex can win" "codex" "$(jq -r .provider <<<"$OUT")"
 OUT="$(run_provider "$STUB_DIR/accounts.json" --orchestrator)"
+assert_eq "--orchestrator makes the same load-balanced pick as the default" \
+  "$(run_provider "$STUB_DIR/accounts.json" | jq -c .)" "$(jq -c . <<<"$OUT")"
+OUT="$(run_provider "$STUB_DIR/accounts.json" --pause-check)"
 CODE=$?
-assert_eq "--orchestrator picks claude even when codex scores higher" "claude 0" "$(jq -r .provider <<<"$OUT") $CODE"
+assert_eq "--pause-check picks claude even when codex scores higher" "claude 0" "$(jq -r .provider <<<"$OUT") $CODE"
 
 tweak_accounts '.result.rateLimits.claude.weekly.usedPercent = 77 | .result.rateLimits.claude.session.usedPercent = 85'
-OUT="$(run_provider "$STUB_DIR/accounts.json" --orchestrator)"
+OUT="$(run_provider "$STUB_DIR/accounts.json" --pause-check)"
 CODE=$?
-assert_eq "--orchestrator allows claude over the reserved cutoffs" "claude 0" "$(jq -r .provider <<<"$OUT") $CODE"
+assert_eq "--pause-check allows claude over the reserved cutoffs" "claude 0" "$(jq -r .provider <<<"$OUT") $CODE"
 OUT="$(run_provider "$STUB_DIR/accounts.json")"
 assert_eq "without the flag claude over the reserved cutoffs is not a worker" "codex" "$(jq -r .provider <<<"$OUT")"
 
 tweak_accounts '.result.rateLimits.claude.weekly.usedPercent = 90 | .result.rateLimits.claude.session.usedPercent = 10
   | .result.rateLimits.codex.session.usedPercent = 1'
-OUT="$(run_provider "$STUB_DIR/accounts.json" --orchestrator)"
+OUT="$(run_provider "$STUB_DIR/accounts.json" --pause-check)"
 CODE=$?
-assert_eq "--orchestrator exits 1 when claude reaches 90 weekly" "1" "$CODE"
-assert_eq "--orchestrator names the error" "1" "$(jq -r 'has("error") | if . then 1 else 0 end' <<<"$OUT")"
+assert_eq "--pause-check exits 1 when claude reaches 90 weekly" "1" "$CODE"
+assert_eq "--pause-check names the error" "1" "$(jq -r 'has("error") | if . then 1 else 0 end' <<<"$OUT")"
 
 OPENCODE='{"provider":"opencode-go","status":"ok",
   "session":{"usedPercent":0,"windowMinutes":300,"resetsAt":1000010000000},

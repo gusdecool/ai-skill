@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # Picks a worker using the shared quota scorer and model-policy tier resolver (default Mid).
-# Usage: pick-provider [--tier Low|Mid|High|Ultra] [--orchestrator]
-# Orchestrator mode checks only claude at its pause cutoff and returns its Mid model.
+# Usage: pick-provider [--tier Low|Mid|High|Ultra] [--orchestrator | --pause-check]
+# --orchestrator is the dispatcher's pick: the same gd-load-balancer pick as the default (claude reserved, quota
+# scored across every provider), so the dispatcher no longer always lands on claude. It is accepted for callers
+# that already pass it.
+# --pause-check only asks whether claude, the orchestrator, is under its 90 pause cutoff and returns its Mid model.
 # Prints {provider,model,tier}, or {error,earliestResetsAt} for quota exhaustion. Exits 0 selected, 1 unavailable,
 # 2 invalid arguments, unreadable quotas or tables, or a tier requiring the user's OK.
 # Env: MODELS_FILE (default: the model-policy skill's models.md), RESOLVE_MODEL, LB_PICK_PROVIDER,
@@ -11,12 +14,13 @@ set -euo pipefail
 # Prints an argument error and exits 2.
 die() { echo "pick-provider: $*" >&2; exit 2; }
 
-# Parse the worker tier and the optional orchestrator quota check.
-orchestrator=false
+# Parse the worker tier and the optional pause check (--orchestrator selects the normal load-balanced pick).
+pause_check=false
 tier=Mid
 while [ $# -gt 0 ]; do
   case "$1" in
-    --orchestrator) orchestrator=true ;;
+    --orchestrator) ;;
+    --pause-check) pause_check=true ;;
     --tier) [ $# -ge 2 ] && [ -n "$2" ] || die "--tier needs a value"; shift; tier="$1" ;;
     *) die "unknown argument '$1'" ;;
   esac
@@ -32,7 +36,7 @@ script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export MODELS_FILE="${MODELS_FILE:-$script_dir/../../gd-model-policy/models.md}"
 lb_script="${LB_PICK_PROVIDER:-$script_dir/../../gd-load-balancer/scripts/pick-provider}"
 lb_args=(--reserved claude --tier "$tier")
-if [ "$orchestrator" = true ]; then lb_args+=(--orchestrator); fi
+if [ "$pause_check" = true ]; then lb_args+=(--orchestrator); fi
 code=0
 scored="$(bash "$lb_script" "${lb_args[@]}")" || code=$?
 case "$code" in
@@ -43,7 +47,7 @@ esac
 # Preserve the board worker's error shapes, distinguishing absent models from unavailable quota.
 provider="$(jq -r '.chosen // empty' <<<"$scored")"
 if [ -z "$provider" ]; then
-  if [ "$orchestrator" = false ] && jq -e --arg t "$tier" \
+  if [ "$pause_check" = false ] && jq -e --arg t "$tier" \
     '[.providers[] | select(.windows | length > 0)]
      | length > 0 and all(.reason == ("no " + $t + " model"))' <<<"$scored" >/dev/null; then
     jq -nc --arg t "$tier" '{error: ("no provider has a " + $t + " model")}'
@@ -54,7 +58,7 @@ if [ -z "$provider" ]; then
 fi
 
 # Resolve the orchestrator's Mid model separately because its quota check ignores worker tiers.
-if [ "$orchestrator" = true ]; then
+if [ "$pause_check" = true ]; then
   tier=Mid
   resolver="${RESOLVE_MODEL:-$script_dir/../../gd-model-policy/scripts/resolve-model}"
   resolved="$(bash "$resolver" --provider "$provider" --tier "$tier")" || exit 2
