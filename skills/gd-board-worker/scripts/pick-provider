@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # Picks a worker using the shared quota scorer and model-policy tier resolver (default Mid).
-# Usage: pick-provider [--tier Low|Mid|High|Ultra] [--orchestrator | --pause-check]
-# --orchestrator is the dispatcher's pick: the same gd-load-balancer pick as the default (claude reserved, quota
-# scored across every provider), so the dispatcher no longer always lands on claude. It is accepted for callers
-# that already pass it.
-# --pause-check only asks whether claude, the orchestrator, is under its 90 pause cutoff and returns its Mid model.
+# Usage: pick-provider [--tier Low|Mid|High|Ultra] [--reserved claude|codex|antigravity|opencode]
+#                      [--orchestrator | --pause-check]
+# --reserved is the provider running this dispatcher (it keeps the load balancer's reserved cutoff). Default: detected
+# from the environment (CLAUDECODE means claude); with no flag and an unknown agent the script exits 2.
+# --orchestrator is the dispatcher's pick: the same gd-load-balancer pick as the default (quota scored across every
+# provider), so the dispatcher no longer always lands on its own provider. Accepted for callers that already pass it.
+# --pause-check only asks whether the reserved provider is under its 90 pause cutoff and returns its Mid model.
 # Prints {provider,model,tier}, or {error,earliestResetsAt} for quota exhaustion. Exits 0 selected, 1 unavailable,
 # 2 invalid arguments, unreadable quotas or tables, or a tier requiring the user's OK.
 # Env: MODELS_FILE (default: the model-policy skill's models.md), RESOLVE_MODEL, LB_PICK_PROVIDER,
@@ -16,11 +18,13 @@ die() { echo "pick-provider: $*" >&2; exit 2; }
 
 # Parse the worker tier and the optional pause check (--orchestrator selects the normal load-balanced pick).
 pause_check=false
+reserved=""
 tier=Mid
 while [ $# -gt 0 ]; do
   case "$1" in
     --orchestrator) ;;
     --pause-check) pause_check=true ;;
+    --reserved) [ $# -ge 2 ] && [ -n "$2" ] || die "--reserved needs a value"; shift; reserved="$1" ;;
     --tier) [ $# -ge 2 ] && [ -n "$2" ] || die "--tier needs a value"; shift; tier="$1" ;;
     *) die "unknown argument '$1'" ;;
   esac
@@ -31,11 +35,19 @@ case "$tier" in
   *) die "unknown tier '$tier' (use Low, Mid, High or Ultra)" ;;
 esac
 
+# Name the reserved provider: the flag wins, else the agent detected from the environment.
+if [ -z "$reserved" ] && [ -n "${CLAUDECODE:-}" ]; then reserved=claude; fi
+case "$reserved" in
+  claude | codex | antigravity) ;;
+  opencode | opencodeGo) reserved=opencodeGo ;;
+  *) die "cannot tell which provider runs this dispatcher; pass --reserved claude|codex|antigravity|opencode" ;;
+esac
+
 # Delegate model availability and quota selection to the shared scorer.
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export MODELS_FILE="${MODELS_FILE:-$script_dir/../../gd-model-policy/models.md}"
 lb_script="${LB_PICK_PROVIDER:-$script_dir/../../gd-load-balancer/scripts/pick-provider}"
-lb_args=(--reserved claude --tier "$tier")
+lb_args=(--reserved "$reserved" --tier "$tier")
 if [ "$pause_check" = true ]; then lb_args+=(--orchestrator); fi
 code=0
 scored="$(bash "$lb_script" "${lb_args[@]}")" || code=$?

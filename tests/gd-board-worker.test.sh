@@ -635,7 +635,7 @@ TABLE
 
 # Runs pick-provider against a fixture at the fixed clock, storing stdout in OUT and the exit code in CODE.
 run_provider() {
-  ACCOUNTS_FIXTURE="$1" ORCA_BIN="$STUB_DIR/orca" MODELS_FILE="${MODELS_FILE:-$STUB_DIR/provider-models.md}" \
+  ACCOUNTS_FIXTURE="$1" CLAUDECODE="${CLAUDECODE-1}" ORCA_BIN="$STUB_DIR/orca" MODELS_FILE="${MODELS_FILE:-$STUB_DIR/provider-models.md}" \
     NOW_MS=1000000000000 bash "$PICKPROV" "${@:2}" 2>/dev/null
 }
 # Writes a modified copy of the accounts fixture, built from a jq filter, to $STUB_DIR/accounts.json.
@@ -704,6 +704,20 @@ OUT="$(run_provider "$STUB_DIR/accounts.json" --pause-check)"
 CODE=$?
 assert_eq "--pause-check exits 1 when claude reaches 90 weekly" "1" "$CODE"
 assert_eq "--pause-check names the error" "1" "$(jq -r 'has("error") | if . then 1 else 0 end' <<<"$OUT")"
+
+tweak_accounts '.result.rateLimits.codex.weekly.usedPercent = 60 | .result.rateLimits.claude.weekly.usedPercent = 10
+  | .result.rateLimits.claude.session.usedPercent = 5 | .result.rateLimits.antigravity.status = "error"'
+OUT="$(run_provider "$STUB_DIR/accounts.json" --reserved claude)"
+assert_eq "--reserved claude keeps claude eligible under its cutoff" "claude" "$(jq -r .provider <<<"$OUT")"
+OUT="$(run_provider "$STUB_DIR/accounts.json" --reserved codex)"
+assert_eq "--reserved codex puts the reserved cutoff on codex, so it is skipped over 50" "claude" \
+  "$(jq -r .provider <<<"$OUT")"
+OUT="$(run_provider "$STUB_DIR/accounts.json" --reserved gemini)"
+CODE=$?
+assert_eq "--reserved with an unknown provider exits 2" "2" "$CODE"
+OUT="$(CLAUDECODE= run_provider "$STUB_DIR/accounts.json")"
+CODE=$?
+assert_eq "no flag and no detectable agent exits 2" "2" "$CODE"
 
 OPENCODE='{"provider":"opencode-go","status":"ok",
   "session":{"usedPercent":0,"windowMinutes":300,"resetsAt":1000010000000},
