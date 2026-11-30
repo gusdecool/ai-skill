@@ -715,7 +715,7 @@ assert_eq "--reserved codex puts the reserved cutoff on codex, so it is skipped 
 OUT="$(run_provider "$STUB_DIR/accounts.json" --reserved gemini)"
 CODE=$?
 assert_eq "--reserved with an unknown provider exits 2" "2" "$CODE"
-OUT="$(CLAUDECODE= run_provider "$STUB_DIR/accounts.json")"
+OUT="$(CLAUDECODE='' run_provider "$STUB_DIR/accounts.json")"
 CODE=$?
 assert_eq "no flag and no detectable agent exits 2" "2" "$CODE"
 
