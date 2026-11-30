@@ -635,7 +635,8 @@ TABLE
 
 # Runs pick-provider against a fixture at the fixed clock, storing stdout in OUT and the exit code in CODE.
 run_provider() {
-  ACCOUNTS_FIXTURE="$1" ORCA_BIN="$STUB_DIR/orca" MODELS_FILE="${MODELS_FILE:-$STUB_DIR/provider-models.md}" \
+  ACCOUNTS_FIXTURE="$1" CLAUDECODE="${CLAUDECODE-1}" ORCA_BIN="$STUB_DIR/orca" \
+    MODELS_FILE="${MODELS_FILE:-$STUB_DIR/provider-models.md}" \
     NOW_MS=1000000000000 bash "$PICKPROV" "${@:2}" 2>/dev/null
 }
 # Writes a modified copy of the accounts fixture, built from a jq filter, to $STUB_DIR/accounts.json.
@@ -685,22 +686,39 @@ tweak_accounts '.result.rateLimits.claude.weekly.usedPercent = 74.9 | .result.ra
 OUT="$(run_provider "$STUB_DIR/accounts.json")"
 assert_eq "without the flag codex can win" "codex" "$(jq -r .provider <<<"$OUT")"
 OUT="$(run_provider "$STUB_DIR/accounts.json" --orchestrator)"
+assert_eq "--orchestrator makes the same load-balanced pick as the default" \
+  "$(run_provider "$STUB_DIR/accounts.json" | jq -c .)" "$(jq -c . <<<"$OUT")"
+OUT="$(run_provider "$STUB_DIR/accounts.json" --pause-check)"
 CODE=$?
-assert_eq "--orchestrator picks claude even when codex scores higher" "claude 0" "$(jq -r .provider <<<"$OUT") $CODE"
+assert_eq "--pause-check picks claude even when codex scores higher" "claude 0" "$(jq -r .provider <<<"$OUT") $CODE"
 
 tweak_accounts '.result.rateLimits.claude.weekly.usedPercent = 77 | .result.rateLimits.claude.session.usedPercent = 85'
-OUT="$(run_provider "$STUB_DIR/accounts.json" --orchestrator)"
+OUT="$(run_provider "$STUB_DIR/accounts.json" --pause-check)"
 CODE=$?
-assert_eq "--orchestrator allows claude over the reserved cutoffs" "claude 0" "$(jq -r .provider <<<"$OUT") $CODE"
+assert_eq "--pause-check allows claude over the reserved cutoffs" "claude 0" "$(jq -r .provider <<<"$OUT") $CODE"
 OUT="$(run_provider "$STUB_DIR/accounts.json")"
 assert_eq "without the flag claude over the reserved cutoffs is not a worker" "codex" "$(jq -r .provider <<<"$OUT")"
 
 tweak_accounts '.result.rateLimits.claude.weekly.usedPercent = 90 | .result.rateLimits.claude.session.usedPercent = 10
   | .result.rateLimits.codex.session.usedPercent = 1'
-OUT="$(run_provider "$STUB_DIR/accounts.json" --orchestrator)"
+OUT="$(run_provider "$STUB_DIR/accounts.json" --pause-check)"
 CODE=$?
-assert_eq "--orchestrator exits 1 when claude reaches 90 weekly" "1" "$CODE"
-assert_eq "--orchestrator names the error" "1" "$(jq -r 'has("error") | if . then 1 else 0 end' <<<"$OUT")"
+assert_eq "--pause-check exits 1 when claude reaches 90 weekly" "1" "$CODE"
+assert_eq "--pause-check names the error" "1" "$(jq -r 'has("error") | if . then 1 else 0 end' <<<"$OUT")"
+
+tweak_accounts '.result.rateLimits.codex.weekly.usedPercent = 60 | .result.rateLimits.claude.weekly.usedPercent = 10
+  | .result.rateLimits.claude.session.usedPercent = 5 | .result.rateLimits.antigravity.status = "error"'
+OUT="$(run_provider "$STUB_DIR/accounts.json" --reserved claude)"
+assert_eq "--reserved claude keeps claude eligible under its cutoff" "claude" "$(jq -r .provider <<<"$OUT")"
+OUT="$(run_provider "$STUB_DIR/accounts.json" --reserved codex)"
+assert_eq "--reserved codex puts the reserved cutoff on codex, so it is skipped over 50" "claude" \
+  "$(jq -r .provider <<<"$OUT")"
+OUT="$(run_provider "$STUB_DIR/accounts.json" --reserved gemini)"
+CODE=$?
+assert_eq "--reserved with an unknown provider exits 2" "2" "$CODE"
+OUT="$(CLAUDECODE='' run_provider "$STUB_DIR/accounts.json")"
+CODE=$?
+assert_eq "no flag and no detectable agent exits 2" "2" "$CODE"
 
 OPENCODE='{"provider":"opencode-go","status":"ok",
   "session":{"usedPercent":0,"windowMinutes":300,"resetsAt":1000010000000},
