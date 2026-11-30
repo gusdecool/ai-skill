@@ -635,7 +635,8 @@ TABLE
 
 # Runs pick-provider against a fixture at the fixed clock, storing stdout in OUT and the exit code in CODE.
 run_provider() {
-  ACCOUNTS_FIXTURE="$1" CLAUDECODE="${CLAUDECODE-1}" ORCA_BIN="$STUB_DIR/orca" MODELS_FILE="${MODELS_FILE:-$STUB_DIR/provider-models.md}" \
+  ACCOUNTS_FIXTURE="$1" CLAUDECODE="${CLAUDECODE-1}" ORCA_BIN="$STUB_DIR/orca" \
+    MODELS_FILE="${MODELS_FILE:-$STUB_DIR/provider-models.md}" \
     NOW_MS=1000000000000 bash "$PICKPROV" "${@:2}" 2>/dev/null
 }
 # Writes a modified copy of the accounts fixture, built from a jq filter, to $STUB_DIR/accounts.json.
