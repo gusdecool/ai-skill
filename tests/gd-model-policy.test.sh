@@ -165,7 +165,9 @@ for provider in claude codex antigravity opencodeGo; do
 done
 OUT="$(unset MODELS_FILE; bash "$RESOLVE" --provider codex --tier Mid 2>"$FIXTURES/stderr")"
 CODE=$?
-assert_eq "default table is relative to the script" '0 gpt-6.2-sol' "$CODE $(jq -r .launchId <<<"$OUT")"
+assert_eq "default table is relative to the script" '0 gpt-6.1-terra' "$CODE $(jq -r .launchId <<<"$OUT")"
+run --provider codex --tier High --allow-high
+assert_eq "shipped table: codex High" '0 gpt-6.2-sol' "$CODE $(jq -r .launchId <<<"$OUT")"
 
 # The shipped table gives Antigravity a launch id at Low, Mid and High; Gemini has no Ultra model.
 TABLE="$REPO/skills/gd-model-policy/models.md"
