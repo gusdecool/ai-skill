@@ -31,6 +31,35 @@ Why: price alone misranks cheap models that do Sonnet-class work.
 Judgment overrides price. DeepSeek V4 Pro costs less than 0.5x but is Mid because the owner rates it as
 Sonnet-class for the work. DeepSeek V4.1 Flash is Low.
 
+## Token pricing and ratio vs Sonnet 5.5
+
+Standard API list prices in USD per 1M tokens, checked 2026-12-01. Ratio is output price divided by Claude Sonnet 5.5
+($10.00/1M). Subscription plans (Claude, Codex, Google AI Pro) have separate 5-hour session and weekly caps, so two
+models with the same list price can burn session quota at very different rates.
+
+| Provider | Model | Tier | Input | Output | Cache read | vs Sonnet 5.5 | Notes |
+|---|---|---|---:|---:|---:|---:|---|
+| Claude | Haiku 5.5 | Low | $0.10 | $0.50 | $0.005 | 0.05x | Cache write $0.125 |
+| Claude | Sonnet 5.5 | Mid | $2.00 | $10.00 | $0.10 | 1.00x | Baseline anchor; cache write $2.50 |
+| Claude | Opus 5.5 | High | $4.00 | $20.00 | $0.20 | 2.00x | Cache write $5.00 |
+| Claude | Fable 5.2 | Ultra | $8.00 | $40.00 | $0.20 | 4.00x | Cache write $10.00 |
+| Codex | Luna | Low | $0.10 | $0.50 | $0.01 | 0.05x | Short context (<=272K) |
+| Codex | Terra | Low | $1.00 | $5.00 | $0.05 | 0.50x | Half of Sol; short context (<=272K) |
+| Codex | Sol | Mid | $2.00 | $10.00 | $0.10 | 1.00x | Tight 5h Codex session cap (~$4-5 API-eq) |
+| Codex | Astra | Ultra | $8.00 | $40.00 | $0.40 | 4.00x | Short context (<=272K) |
+| Gemini | Hydrogen | Low | $1.50 | $7.50 | $0.075 | 0.75x | Low by owner judgment; thinking = output |
+| Gemini | Neon | Mid | $3.00 | $15.00 | $0.15 | 1.50x | Thinking billed as output |
+| Gemini | Carbon | High | $4.00 | $20.00 | $0.20 | 2.00x | Post-promo (Dec 2026); thinking = output |
+| DeepSeek | V4.1 Flash | Low | $0.15-0.30 | $0.60-1.20 | $0.003-0.006 | 0.06-0.12x | Off-peak / peak (50% off) |
+| DeepSeek | V4 Pro | Mid | $0.66-1.32 | $1.98-3.96 | $0.022-0.044 | 0.20-0.40x | Off-peak / peak; Mid by judgment |
+| Kimi | K3.1-pro | Mid | $2.00 | $10.00 | $0.20 | 1.00x | Standard tier (Highspeed is 2x) |
+| Kimi | K3 | High | $3.00 | $15.00 | $0.30 | 1.50x | Previous gen |
+
+- Codex reasoning tokens and Gemini thinking tokens are billed as output tokens.
+- OpenAI long context (>272K input in one request) carries an uplift (2x input/cache, 1.5x output).
+- DeepSeek peak hours are 01:00-04:00 and 06:00-10:00 UTC Monday-Friday; off-peak is 50% off.
+- `skills/gd-board-worker/model-prices.tsv` mirrors these numbers for run cost estimates.
+
 ## Providers
 
 | Quota provider | Agent CLI | Table rows |
