@@ -130,6 +130,14 @@ run "$STUB_DIR/floor.json" --reserved claude
 assert_eq "the time fraction has a floor of 0.05" "0.05" \
   "$(jq '[.providers[] | select(.provider == "codex")][0].windows[0].timeLeftFraction' <<<"$OUT")"
 
+# A window with resetsAt null (e.g. an unused 0% session window) uses a full time fraction of 1 instead of failing.
+jq '.result.rateLimits.claude.session = {"usedPercent":0,"windowMinutes":300,"resetsAt":null}' \
+  "$STUB_DIR/bm55.json" >"$STUB_DIR/null-reset.json"
+run "$STUB_DIR/null-reset.json" --reserved claude
+null_tlf="$(jq '[.providers[] | select(.provider == "claude")][0].windows[0].timeLeftFraction' <<<"$OUT")"
+assert_eq "null resetsAt succeeds and uses timeLeftFraction 1" "0 codex 1" \
+  "$CODE $(jq -r '.chosen' <<<"$OUT") $null_tlf"
+
 # A provider with no weekly window cannot be scored.
 jq 'del(.result.rateLimits.antigravity.weekly)' "$STUB_DIR/bm55.json" >"$STUB_DIR/noweekly.json"
 run "$STUB_DIR/noweekly.json" --reserved claude
