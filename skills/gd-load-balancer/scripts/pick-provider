@@ -137,7 +137,8 @@ result="$(jq -c --argjson now "$now_ms" --argjson orch "$orchestrator" --argjson
     (if $n == "session" or $n == "weekly"
      then ([$w.usedPercent + 5 * ($bumps | map(select(. == $p)) | length), 100] | min)
      else $w.usedPercent end) as $used
-    | ([($w.resetsAt - $now) / ($w.windowMinutes * 60000), 0.05] | max) as $tlf
+    | (if $w.resetsAt == null then 1
+       else ([($w.resetsAt - $now) / ($w.windowMinutes * 60000), 0.05] | max) end) as $tlf
     | {window: $n, usedPercent: $used, remaining: (100 - $used), timeLeftFraction: ($tlf * 1000 | round / 1000),
        urgency: (((100 - $used) / $tlf) | r1), cutoff: cutoff($p; $n), over: ($used >= cutoff($p; $n)),
        resetsAt: $w.resetsAt};
