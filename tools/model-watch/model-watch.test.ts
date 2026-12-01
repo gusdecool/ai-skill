@@ -57,7 +57,7 @@ test("parseTable round-trips the real skills/gd-model-policy/models.md and ignor
   assert.deepEqual([...parsed.keys()], ["Claude", "Codex", "Gemini", "DeepSeek", "Kimi"]);
   assert.deepEqual(parsed.get("Claude")?.get("Ultra"), ["Fable 5.2", "Mythos 5.2"]);
   assert.deepEqual(parsed.get("Codex")?.get("Ultra"), ["Astra"]);
-  assert.deepEqual(parsed.get("Kimi")?.get("Mid"), ["K2.7 Code", "K3.1-pro", "K3"]);
+  assert.deepEqual(parsed.get("Kimi")?.get("Mid"), ["K3.1-pro"]);
   assert.deepEqual([...(parsed.get("Gemini")?.keys() ?? [])], ["Low", "Mid", "High", "Ultra"]);
 });
 
@@ -172,12 +172,12 @@ test("run proposes a new model once and a second run reports nothing new", async
   const { models, sources } = scratchFiles();
   const pages: Record<string, string> = {
     "https://claude.test": "Claude Sonnet 5.5 $10",
-    "https://kimi.test": "K2.6 $1 K9 $12",
+    "https://kimi.test": "K3 $1 K9 $12",
   };
   const first: string[] = await run(models, sources, fakeFetch(pages), "2026-03-03");
   assert.equal(first.length, 1);
   assert.match(first[0], /K9 \(proposed\) in Mid/);
-  assert.match(readFileSync(models, "utf8"), /K2\.7 Code, K3\.1-pro, K3, K9 \(proposed\)/);
+  assert.match(readFileSync(models, "utf8"), /K3\.1-pro, K9 \(proposed\)/);
   assert.match(readFileSync(models, "utf8"), /Last checked: 2026-03-03/);
   const afterFirst: string = readFileSync(models, "utf8");
   assert.deepEqual(await run(models, sources, fakeFetch(pages), "2026-03-10"), []);
@@ -189,7 +189,7 @@ test("run leaves models.md untouched when nothing is new", async () => {
   const before: string = readFileSync(models, "utf8");
   const pages: Record<string, string> = {
     "https://claude.test": "Claude Sonnet 5.5 $10",
-    "https://kimi.test": "K2.6 $1",
+    "https://kimi.test": "K3 $1",
   };
   assert.deepEqual(await run(models, sources, fakeFetch(pages), "2030-01-01"), []);
   assert.equal(readFileSync(models, "utf8"), before);
