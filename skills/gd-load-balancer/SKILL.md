@@ -51,7 +51,6 @@ Why: the user decides how much of each quota to spend, for example keeping half 
 
 ```json
 {
-  "main_orchestrator": "claude",
   "main_cutoff": 0.5,
   "main_cutoff_reason": "rest of quota for code review and general tasks",
   "workers": [
@@ -62,8 +61,9 @@ Why: the user decides how much of each quota to spend, for example keeping half 
 
 - `cutoff` is a fraction from 0 to 1 of used quota; a provider is skipped when any window (session, weekly, monthly)
   reaches it. `reason` fields are notes for humans and are ignored.
-- `main_cutoff` replaces the reserved cutoff (50), but only when `main_orchestrator` equals your provider. It does not
-  change the pause check, which stays at 90. On a mismatch the defaults apply and `warnings` says so; tell the user.
+- `main_cutoff` replaces the reserved cutoff (50) for whichever provider you run on (`--reserved`), because the active
+  orchestrator is determined by where you run rather than hardcoded in config. It does not change the pause check,
+  which stays at 90. If an older config still includes `main_orchestrator`, it is ignored with a deprecation warning.
 - A worker in `workers` uses its `cutoff` instead of 90. A provider not listed uses the default strategy below.
 - Provider names are `claude`, `codex`, `antigravity`, `opencodeGo`. No file means defaults. A bad file or value makes
   the script exit 2: stop and tell the user, do not guess. Why: a typo must not silently drop a cap.
