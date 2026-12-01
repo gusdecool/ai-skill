@@ -66,7 +66,7 @@ esac
 jq -e 'all(.[]; IN("claude", "codex", "antigravity", "opencodeGo"))' <<<"$bumps" >/dev/null || die "bad --bump provider"
 
 # Prints the validated config as {cutoffs: {provider: percent}, warnings: [...]}; exits 2 on a bad config. The main
-# cutoff applies only when main_orchestrator equals the reserved provider.
+# cutoff applies to whichever provider is passed as --reserved (when not "none").
 load_config() {
   local file="$config"
   if [ -n "$file" ]; then
@@ -87,15 +87,12 @@ load_config() {
     | if ($workers | type) != "array" then error("workers must be an array") else . end
     | ([$workers[] | {key: (.provider | check_provider), value: (.cutoff | check_cutoff | pct)}] | from_entries)
       as $wmap
-    | (if .main_orchestrator == null then null else (.main_orchestrator | check_provider) end) as $main
-    | (if $main == null then null
-       else (.main_cutoff | if . == null then error("main_orchestrator needs main_cutoff") else check_cutoff | pct end)
-       end) as $mcut
-    | if $main != null and $main == $res then {cutoffs: ($wmap + {($main): $mcut}), warnings: []}
-      elif $main != null then
-        {cutoffs: $wmap,
-         warnings: ["main_orchestrator " + $main + " does not match --reserved " + $res + ", main_cutoff ignored"]}
-      else {cutoffs: $wmap, warnings: []} end' "$file" 2>&1 || exit 2
+    | (if .main_cutoff == null then null else (.main_cutoff | check_cutoff | pct) end) as $mcut
+    | (if .main_orchestrator != null then
+         ["main_orchestrator is deprecated and ignored; main_cutoff applies to --reserved"]
+       else [] end) as $warns
+    | if $mcut != null and $res != "none" then {cutoffs: ($wmap + {($res): $mcut}), warnings: $warns}
+      else {cutoffs: $wmap, warnings: $warns} end' "$file" 2>&1 || exit 2
 }
 
 # Resolve each worker model before quotas so approval and table errors cannot look like quota exhaustion.

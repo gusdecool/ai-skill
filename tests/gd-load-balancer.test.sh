@@ -202,22 +202,30 @@ assert_eq "unreadable model table exits 2" "2" "$CODE"
 cfg() { echo "$1" >"$STUB_DIR/cfg.json"; }
 reason() { jq -r --arg p "$1" '.providers[] | select(.provider == $p) | .reason' <<<"$OUT"; }
 
-cfg '{"main_orchestrator":"claude","main_cutoff":0.15}'
+cfg '{"main_cutoff":0.15}'
 run "$STUB_DIR/bm55.json" --reserved claude --config "$STUB_DIR/cfg.json"
 assert_eq "main_cutoff 0.15 skips claude at session 20" "session 20 >= 15, weekly 79 >= 15 (config)" "$(reason claude)"
 
-cfg '{"main_orchestrator":"claude","main_cutoff":0.9}'
+run "$STUB_DIR/bm55.json" --reserved codex --config "$STUB_DIR/cfg.json"
+assert_eq "main_cutoff 0.15 applies to whichever --reserved provider runs" \
+  "session 62 >= 15, weekly 58 >= 15 (config)" "$(reason codex)"
+
+run "$STUB_DIR/bm55.json" --reserved none --config "$STUB_DIR/cfg.json"
+assert_eq "main_cutoff ignored when --reserved is none" "null" "$(reason claude)"
+
+cfg '{"main_cutoff":0.9}'
 run "$STUB_DIR/bm55.json" --reserved claude --config "$STUB_DIR/cfg.json"
 assert_eq "main_cutoff 0.9 lifts the reserved 50 cutoff" "null" "$(reason claude)"
 
-cfg '{"main_orchestrator":"claude","main_cutoff":0.15}'
+cfg '{"main_cutoff":0.15}'
 run "$STUB_DIR/bm55.json" --reserved claude --orchestrator --config "$STUB_DIR/cfg.json"
 assert_eq "main_cutoff does not change the 90 pause check" "claude" "$(jq -r .chosen <<<"$OUT")"
 
+cfg '{"main_orchestrator":"claude","main_cutoff":0.15}'
 run "$STUB_DIR/bm55.json" --reserved codex --config "$STUB_DIR/cfg.json"
-assert_eq "mismatched main_orchestrator warns" "1" "$(jq '.warnings | length' <<<"$OUT")"
-assert_eq "mismatched main_orchestrator leaves claude on the defaults" "false" \
-  "$(jq '[.providers[] | select(.provider == "claude")][0].skipped' <<<"$OUT")"
+assert_eq "legacy main_orchestrator emits deprecation warning" "1" "$(jq '.warnings | length' <<<"$OUT")"
+assert_eq "legacy main_orchestrator still applies main_cutoff to --reserved" \
+  "session 62 >= 15, weekly 58 >= 15 (config)" "$(reason codex)"
 
 cfg '{"workers":[{"provider":"opencodeGo","cutoff":0},{"provider":"codex","cutoff":0.6,"reason":"x"}]}'
 run "$STUB_DIR/bm55.json" --reserved claude --config "$STUB_DIR/cfg.json"
@@ -240,7 +248,7 @@ assert_eq "the default path config is read" "session 62 >= 50, weekly 58 >= 50 (
 rm -r "${STUB_DIR:?}/home"
 
 for bad in '{not json' '{"workers":[{"provider":"opencode","cutoff":0.5}]}' \
-  '{"workers":[{"provider":"codex","cutoff":50}]}' '{"main_orchestrator":"claude"}' '{"workers":{}}'; do
+  '{"workers":[{"provider":"codex","cutoff":50}]}' '{"main_cutoff":50}' '{"workers":{}}'; do
   cfg "$bad"
   run "$STUB_DIR/bm55.json" --reserved claude --config "$STUB_DIR/cfg.json"
   assert_eq "bad config exits 2: $bad" "2" "$CODE"
