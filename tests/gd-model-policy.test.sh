@@ -169,7 +169,7 @@ assert_eq "default table is relative to the script" '0 gpt-6.1-sol' "$CODE $(jq 
 
 # The shipped table gives Antigravity a launch id at Low, Mid and High; Gemini has no Ultra model.
 TABLE="$REPO/skills/gd-model-policy/models.md"
-for pair in 'Low gemini-4-hydrogen-low' 'Mid gemini-4-neon-medium' 'High gemini-4-carbon-high'; do
+for pair in 'Low gemini-4-hydrogen-low' 'Mid gemini-4-neon-medium' 'High gemini-4-carbon-medium'; do
   run --provider antigravity --tier "${pair% *}" --allow-high
   assert_eq "shipped table: antigravity ${pair% *}" "0 ${pair#* }" "$CODE $(jq -r .launchId <<<"$OUT")"
 done
