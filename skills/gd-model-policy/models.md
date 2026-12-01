@@ -12,7 +12,7 @@ models with no launch id.
 |---|---|---|---|---|
 | Claude | Haiku 5.5 | Sonnet 5.5 | Opus 5.5 | Fable 5.2, Mythos 5.2 |
 | Codex | Luna, Terra | Sol | none | Astra |
-| Gemini | 3.5 Flash-Lite, 3.6 Flash, 3.8 Flash (low), Hydrogen | 3.8 Flash, Neon | Argon | Carbon |
+| Gemini | 3.5 Flash-Lite, 3.6 Flash, Hydrogen | Neon | Carbon | none |
 | DeepSeek | V4.1 Flash | V4 Pro | none | none |
 | Kimi | K2.6 | K2.7 Code, K3.1-pro, K3 | none | none |
 
@@ -58,10 +58,7 @@ is `antigravity`; `--agent agy` fails with `agent_unconfigured`. Why: BM-27's fi
 | Codex | Astra | `gpt-6-astra` |
 | Gemini | 3.5 Flash-Lite | none |
 | Gemini | 3.6 Flash | none |
-| Gemini | 3.8 Flash (low) | `gemini-3.8-flash-low` |
-| Gemini | 3.8 Flash | `gemini-3.8-flash-medium` |
 | Gemini | Neon | `gemini-4-neon-medium` |
-| Gemini | Argon | `gemini-4-argon-medium` |
 | Gemini | Carbon | `gemini-4-carbon-high` |
 | Gemini | Hydrogen | `gemini-4-hydrogen-low` |
 | DeepSeek | V4.1 Flash | `opencode-go/deepseek-v4.1-flash` |
@@ -78,13 +75,12 @@ account", and the dispatch was wrongly moved to another provider. The real id is
 Checked against each CLI on 2026-11-15. A cell says `none` when the CLI does not list the model.
 Mythos 5.2 is unverified: it is not in the Claude Code docs or `claude --help`.
 `agy models` (2026-11-15; Gemini 4 ids rechecked 2026-12-01) lists no 3.5 Flash-Lite or 3.6 Flash, so those stay `none`.
-Gemini 3.8 Flash comes in `-low`, `-medium` and `-high` reasoning levels. The owner put the `-low` variant in Low so Low
-tasks can use the Google AI Pro quota, and the `-medium` variant in Mid. Every Gemini 4 model has `-low`, `-medium` and
-`-high`; Neon and Hydrogen also have `-xhigh`. Prices are output per 1M tokens from the January 2027 list price, against
-Sonnet 5.5 at $10: Hydrogen $7.50 (0.75x) is Low by the owner's judgment, launched at `-low`; Neon $15 (1.5x) is Mid;
-Argon $20 (2x) is High, the efficient default with lower token spend per turn; Carbon $20 (2x) is Ultra by the owner's
-judgment (2026-12-01), launched at `-high`, because its thinking tokens are billed as output and make a run cost well
-over 3x a Sonnet run.
+Gemini 3.8 Flash and Argon were removed from `agy models` on 2026-12-01 and are gone from this table. Every Gemini 4
+model has `-low`, `-medium` and `-high`; Neon and Hydrogen also have `-xhigh`. Prices are output per 1M tokens from the
+2026-12-01 list price, against Sonnet 5.5 at $10: Hydrogen $7.50 (0.75x) is Low by the owner's judgment, launched at
+`-low` so Low tasks can use the Google AI Pro quota; Neon $15 (1.5x) is Mid, launched at `-medium`; Carbon $20 (2x) is
+High by the owner's decision (2026-12-01), launched at `-high`. Carbon's thinking tokens are billed as output, so a run
+can cost more than the list price suggests. Gemini has no Ultra model.
 
 - Read the id from the CLI's own model list, not from memory: `agy models`, `opencode models`, and for Codex the
   `slug` field of `~/.codex/models_cache.json` (take entries with `visibility: list`). When the table is stale (a
