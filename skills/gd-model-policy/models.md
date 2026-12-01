@@ -14,7 +14,7 @@ models with no launch id.
 | Codex | Luna, Terra | Sol | none | Astra |
 | Gemini | Hydrogen | Neon | Carbon | none |
 | DeepSeek | V4.1 Flash | V4 Pro | none | none |
-| Kimi | none | K3.1-pro, K3 | none | none |
+| Kimi | none | K3.1-pro | K3 | none |
 
 ## Tier definitions
 

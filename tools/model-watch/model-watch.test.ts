@@ -57,7 +57,7 @@ test("parseTable round-trips the real skills/gd-model-policy/models.md and ignor
   assert.deepEqual([...parsed.keys()], ["Claude", "Codex", "Gemini", "DeepSeek", "Kimi"]);
   assert.deepEqual(parsed.get("Claude")?.get("Ultra"), ["Fable 5.2", "Mythos 5.2"]);
   assert.deepEqual(parsed.get("Codex")?.get("Ultra"), ["Astra"]);
-  assert.deepEqual(parsed.get("Kimi")?.get("Mid"), ["K3.1-pro", "K3"]);
+  assert.deepEqual(parsed.get("Kimi")?.get("Mid"), ["K3.1-pro"]);
   assert.deepEqual([...(parsed.get("Gemini")?.keys() ?? [])], ["Low", "Mid", "High", "Ultra"]);
 });
 
@@ -177,7 +177,7 @@ test("run proposes a new model once and a second run reports nothing new", async
   const first: string[] = await run(models, sources, fakeFetch(pages), "2026-03-03");
   assert.equal(first.length, 1);
   assert.match(first[0], /K9 \(proposed\) in Mid/);
-  assert.match(readFileSync(models, "utf8"), /K3\.1-pro, K3, K9 \(proposed\)/);
+  assert.match(readFileSync(models, "utf8"), /K3\.1-pro, K9 \(proposed\)/);
   assert.match(readFileSync(models, "utf8"), /Last checked: 2026-03-03/);
   const afterFirst: string = readFileSync(models, "utf8");
   assert.deepEqual(await run(models, sources, fakeFetch(pages), "2026-03-10"), []);
