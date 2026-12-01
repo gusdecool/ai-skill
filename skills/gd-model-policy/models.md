@@ -77,8 +77,8 @@ Mythos 5.2 is unverified: it is not in the Claude Code docs or `claude --help`.
 model has `-low`, `-medium` and `-high`; Neon and Hydrogen also have `-xhigh`. Prices are output per 1M tokens from the
 2026-12-01 list price, against Sonnet 5.5 at $10: Hydrogen $7.50 (0.75x) is Low by the owner's judgment, launched at
 `-low` so Low tasks can use the Google AI Pro quota; Neon $15 (1.5x) is Mid, launched at `-medium`; Carbon $20 (2x) is
-High by the owner's decision (2026-12-01), launched at `-medium`, the default effort. Carbon's thinking tokens are billed as output, so a
-run can cost more than the list price suggests. Gemini has no Ultra model.
+High by the owner's decision (2026-12-01), launched at `-medium`, the default effort.
+Carbon's thinking tokens are billed as output, so a run can cost more than the list price suggests. Gemini has no Ultra model.
 
 - Read the id from the CLI's own model list, not from memory: `agy models`, `opencode models`, and for Codex the
   `slug` field of `~/.codex/models_cache.json` (take entries with `visibility: list`). When the table is stale (a
