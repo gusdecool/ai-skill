@@ -14,7 +14,7 @@ models with no launch id.
 | Codex | Luna, Terra | Sol | none | Astra |
 | Gemini | Hydrogen | Neon | Carbon | none |
 | DeepSeek | V4.1 Flash | V4 Pro | none | none |
-| Kimi | K2.6 | K2.7 Code, K3.1-pro, K3 | none | none |
+| Kimi | none | K3.1-pro, K3 | none | none |
 
 ## Tier definitions
 
@@ -28,8 +28,8 @@ Why: price alone misranks cheap models that do Sonnet-class work.
 | High | 1.5x to 3x | needs the user's OK in the conversation |
 | Ultra | above 3x | extra caution: the user names the model and the cost is stated first |
 
-Judgment overrides price. DeepSeek V4 Pro and Kimi K2.7 Code cost less than 0.5x but are Mid because the owner
-rates them as Sonnet-class for the work. DeepSeek V4.1 Flash and Kimi K2.6 are Low.
+Judgment overrides price. DeepSeek V4 Pro costs less than 0.5x but is Mid because the owner rates it as
+Sonnet-class for the work. DeepSeek V4.1 Flash is Low.
 
 ## Providers
 
@@ -54,21 +54,19 @@ is `antigravity`; `--agent agy` fails with `agent_unconfigured`. Why: BM-27's fi
 | Claude | Mythos 5.2 | none |
 | Codex | Luna | `gpt-6-luna` |
 | Codex | Terra | `gpt-6.1-terra` |
-| Codex | Sol | `gpt-6.1-sol` |
-| Codex | Astra | `gpt-6-astra` |
+| Codex | Sol | `gpt-6.2-sol` |
+| Codex | Astra | `gpt-6.2-astra` |
 | Gemini | Neon | `gemini-4-neon-medium` |
 | Gemini | Carbon | `gemini-4-carbon-medium` |
 | Gemini | Hydrogen | `gemini-4-hydrogen-low` |
 | DeepSeek | V4.1 Flash | `opencode-go/deepseek-v4.1-flash` |
 | DeepSeek | V4 Pro | `opencode-go/deepseek-v4-pro` |
-| Kimi | K2.6 | none |
-| Kimi | K2.7 Code | `opencode-go/kimi-k2.7-code` |
 | Kimi | K3.1-pro | `opencode-go/kimi-k3.1-pro` |
 | Kimi | K3 | `opencode-go/kimi-k3` |
 
 The id to pass as `--model` to an agent CLI. Never pass the display name from the tier table. Why: in BM-56 a worker
 was started with `--model Sol`, Codex answered "The 'Sol' model is not supported when using Codex with a ChatGPT
-account", and the dispatch was wrongly moved to another provider. The real id is `gpt-6.1-sol`.
+account", and the dispatch was wrongly moved to another provider. The real id is `gpt-6.2-sol`.
 
 Checked against each CLI on 2026-11-15. A cell says `none` when the CLI does not list the model.
 Mythos 5.2 is unverified: it is not in the Claude Code docs or `claude --help`.
@@ -98,13 +96,10 @@ Checked on the provider's official page, 2026-11-10.
 | DeepSeek V4 Pro | `deepseek-v4-pro` | https://api-docs.deepseek.com/quick_start/pricing |
 | DeepSeek V4.1 Flash (OpenCode Go) | `opencode-go/deepseek-v4.1-flash` | `opencode models` |
 | DeepSeek V4 Pro (OpenCode Go) | `opencode-go/deepseek-v4-pro` | `opencode models` |
-| Kimi K2.6 | (unverified) | https://platform.kimi.com/docs/pricing/chat |
-| Kimi K2.7 Code | `kimi-k2.7-code` (unverified) | https://platform.kimi.com/docs/pricing/chat |
 
 The two OpenCode Go rows are the slugs for `orca agent launch --agent opencode --model <slug>`, checked with a
 launch on 2026-11-10. They need the OpenCode account region set to Global, because the models are hosted outside the
 EU and US.
 
-The Kimi page names K2.6 and K2.7 Code but gives no IDs; `kimi-k2.7-code` comes from third-party sources only. The
-page also says the K2 series closes to new registrations on 2026-10-31 and goes offline at the end of December 2026,
-and lists K3 models (`kimi-k3`, `kimi-k3.1-pro`). Review the Kimi row before December.
+The Kimi K2 models (K2.6, K2.7 Code) are no longer listed by `opencode models` and were removed on 2026-12-01.
+The Kimi page lists `kimi-k3` and `kimi-k3.1-pro`.
