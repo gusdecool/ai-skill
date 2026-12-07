@@ -1,6 +1,6 @@
 # Model tiers
 
-Last checked: 2026-12-01
+Last checked: 2026-12-07
 
 One scale for every AI provider: Low, Mid, High, Ultra. Rules elsewhere speak only in tiers; this file is the only
 place that names models. A cell holds model names separated by `, ` or the word `none`.
@@ -12,7 +12,7 @@ models with no launch id.
 |---|---|---|---|---|
 | Claude | Haiku 5.5 | Sonnet 5.5 | Opus 5.5 | Fable 5.2, Mythos 5.2 |
 | Codex | Luna | Terra | Sol | Astra |
-| Gemini | Hydrogen | Neon | Carbon | none |
+| Gemini | Hydrogen, 4 Live (proposed), 3.8 Flash (proposed), 3.6 Flash (proposed), 3.5 Flash-Lite (proposed) | Neon | Carbon, 4 Argon (proposed) | none |
 | DeepSeek | V4.1 Flash | V4 Pro | none | none |
 | Kimi | none | K3.1-pro | K3 | none |
 
