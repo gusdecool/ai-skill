@@ -1,6 +1,6 @@
 # gd-dockerfile Implementation Plan
 
-> **For agentic workers:** execute with `gd-load-balancer`. Steps use checkbox (`- [ ]`) syntax.
+> **For agentic workers:** execute with `gd-load-balancer`. Steps use checkbox (`- [x]`) syntax.
 
 **Goal:** A skill that makes agents write, verify and fix Dockerfiles for build speed, security and size.
 
@@ -36,14 +36,14 @@ prove it on a bad sample and on a real app.
 
 **Interfaces:** Produces rules D1 to D9 and the five test steps from the spec; Task 2 applies them by id.
 
-- [ ] Write `SKILL.md`: modes create / verify / fix, rules D1 to D9, extras marked as not from the video, the test
+- [x] Write `SKILL.md`: modes create / verify / fix, rules D1 to D9, extras marked as not from the video, the test
   procedure with exact commands, report format, credit.
-- [ ] Write `references/examples.md`: `.dockerignore`, Go on scratch, Node and Python multi-stage, secret mount.
-- [ ] Add the README row; run `bash tests/check-structure.sh`, expect `Structure checks passed`.
-- [ ] In the scratch folder, build a deliberately bad Go server image, then apply the skill. Expect: much smaller,
+- [x] Write `references/examples.md`: `.dockerignore`, Go on scratch, Node and Python multi-stage, secret mount.
+- [x] Add the README row; run `bash tests/check-structure.sh`, expect `Structure checks passed`.
+- [x] In the scratch folder, build a deliberately bad Go server image, then apply the skill. Expect: much smaller,
   non-root, no `.env` inside, `docker stop` under 3 s, cached dependency layer after a source edit.
-- [ ] Build one Node example from `references/examples.md` and run it.
-- [ ] Commit, push, open the pull request.
+- [x] Build one Node example from `references/examples.md` and run it.
+- [x] Commit, push, open the pull request.
 
 ### Task 2: Apply it to a real app (judgment: production image, tier Mid)
 

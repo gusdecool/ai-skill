@@ -55,7 +55,7 @@ as not verified. It never uses production values.
 
 | Approach | Gains | Costs |
 |---|---|---|
-| A. `SKILL.md` plus one `references/examples.md` (recommended) | Short to load, works for any language | Agent runs checks by hand |
+| A. Skill and examples (recommended) | Short to load, works for any language | Agent runs checks by hand |
 | B. A plus an audit script | Repeatable pass/fail | Dockerfile parsing in shell is brittle and needs tests |
 | C. Wrap `hadolint` | Mature linter | Not installed; covers only part of D1 to D9 |
 
