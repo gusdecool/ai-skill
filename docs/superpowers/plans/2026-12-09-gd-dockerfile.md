@@ -45,6 +45,13 @@ prove it on a bad sample and on a real app.
 - [x] Build one Node example from `references/examples.md` and run it.
 - [x] Commit, push, open the pull request.
 
+### Task 1 review follow-up
+
+- [x] Run the shipped examples and verification commands, including pnpm and a third-party Go module.
+- [x] Audit the saved image layers with a disposable canary and write exports outside the build context.
+- [x] Strengthen the description, explain ignore exceptions, and credit the video creator.
+- [x] Commit and push the review fixes, with test results and limits in the pull request.
+
 ### Task 2: Apply it to a real app (judgment: production image, tier Mid)
 
 **Files:** In the app repository: `Dockerfile`, `.dockerignore`.

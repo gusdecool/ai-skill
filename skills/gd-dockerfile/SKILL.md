@@ -1,6 +1,8 @@
 ---
 name: gd-dockerfile
-description: Use when creating, changing or reviewing a Dockerfile, .dockerignore or image build for speed, security and size.
+description: >-
+  Use when creating, editing, reviewing, fixing or optimising a Dockerfile, Containerfile or .dockerignore,
+  containerising an app, or fixing an image that is large, slow to build, runs as root or stops slowly.
 license: MIT
 metadata:
   author: gusdecool
@@ -57,8 +59,7 @@ See [examples](references/examples.md) for patterns. Adapt them to the applicati
 
 ## Verify the result
 
-The following commands are examples, **not run** in the skill's own validation. Replace placeholders and adapt the
-health request, paths, port and timing to the app. Never print secret values; use disposable test data. Use a local
+Replace placeholders and adapt the health request, paths, port and timing to the app. Never print secret values; use disposable test data. Use a local
 stand-in for external services and never production credentials. Why: builds alone do not prove runtime behavior.
 
 1. For fix, build the original first, then build the result. Record image sizes and elapsed rebuild time after a
@@ -82,18 +83,37 @@ stand-in for external services and never production credentials. Why: builds alo
    docker top example-app-test
    time docker stop example-app-test
    ```
-4. Inspect history and export the stopped container filesystem to a temporary directory. Check all layers as well as
-   final files for secret material and build tools; do not print or retain secrets. Clean up the test container and
-   temporary data. Why: a deleted secret may remain in an earlier layer.
+4. Inspect history and export the stopped container and image into a temporary folder outside the build context.
+   Inspect the saved history, final filesystem and every nested layer for secrets and build tools; treat findings
+   as sensitive.
+   The marker below is a disposable canary, not a substitute for a full audit; no output means no canary match.
+   Pick a temporary location outside the context if `/tmp` is inside it. Remove the folder and container.
+   Why: a deleted secret may remain in an earlier layer, and archives can themselves expose secrets.
    ```sh
-   docker history --no-trunc example-app:after
-   docker export example-app-test > example-app-filesystem.tar
-   docker image save example-app:after -o example-app-layers.tar
+   audit_dir="$(mktemp -d /tmp/docker-audit.XXXXXX)"
+   marker='disposable-canary'
+   docker history --no-trunc example-app:after > "$audit_dir/history.txt"
+   docker export example-app-test > "$audit_dir/filesystem.tar"
+   docker image save example-app:after -o "$audit_dir/image.tar"
+   mkdir "$audit_dir/layers"
+   tar -xf "$audit_dir/image.tar" -C "$audit_dir/layers"
+   python3 -c 'import json,sys; print("\n".join(json.load(open(sys.argv[1]))[0]["Layers"]))' \
+     "$audit_dir/layers/manifest.json" | while IFS= read -r layer; do
+     if tar -xOf "$audit_dir/layers/$layer" 2>/dev/null | grep -aFq -- "$marker"; then
+       printf '%s\n' 'Canary found in image layer'
+     fi
+   done
+   if tar -xOf "$audit_dir/filesystem.tar" 2>/dev/null | grep -aFq -- "$marker"; then
+     printf '%s\n' 'Canary found in final filesystem'
+   fi
    docker rm example-app-test
+   rm -rf "$audit_dir"
    ```
+
 5. Scan if a scanner is already available; otherwise report the scan skipped. Do not install tools. Why: a rebuild
    cannot by itself establish vulnerability status.
    ```sh
+   # Not run in validation: Trivy was not installed.
    trivy image example-app:after
    docker scout cves example-app:after
    ```
@@ -101,4 +121,7 @@ stand-in for external services and never production credentials. Why: builds alo
 Report D1–D9 findings, accepted exceptions and reasons, image size and rebuild time before and after, runtime and
 shutdown results, scan status, and what could not be verified. Why: the reader needs evidence and remaining limits.
 
-Source: [Docker Image BEST Practices - From 1.1GB to 8MB](https://www.youtube.com/watch?v=4EeDdXNdP-A), Velum Theory.
+## Credit
+
+Inspired by [Docker Image BEST Practices - From 1.1GB to 8MB](https://www.youtube.com/watch?v=4EeDdXNdP-A).
+Thanks to Velum Theory for the video.

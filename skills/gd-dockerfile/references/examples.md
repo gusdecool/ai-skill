@@ -1,7 +1,7 @@
 # Dockerfile examples
 
-These are patterns, not universal recipes. Commands and Dockerfile instructions below are **not run** as written;
-adapt paths, versions, dependencies and runtime requirements to the app. Never use real secrets in a build context.
+These are patterns, not universal recipes. Adapt paths, versions, dependencies and runtime requirements to the app.
+Never use real secrets in a build context.
 
 ## .dockerignore
 
@@ -35,7 +35,8 @@ build
 ```
 
 Only add an exception for an example env file if the build actually needs it. Why: excluded files cannot accidentally
-be copied into a layer.
+be copied into a layer. Before excluding `vendor`, `dist` or `build`, check whether they hold vendored Go
+dependencies, prebuilt artifacts or application source. Why: excluding required build inputs breaks the build.
 
 ## Go on scratch
 
@@ -54,7 +55,8 @@ USER 65532:65532
 ENTRYPOINT ["/app"]
 ```
 
-Supply `go.sum` when the project has one and change the package path as needed. Why: static binaries still need CA
+This example expects `go.sum`; omit it from `COPY` when the project has none, and change the package path as needed.
+Why: static binaries still need CA
 certificates for HTTPS; scratch has neither accounts nor a shell.
 
 ## Node
@@ -78,6 +80,33 @@ CMD ["node", "dist/server.js"]
 
 Adapt build output and production dependencies; keep files owned by root and writable data elsewhere. Why: the Node
 runtime needs its production packages, but not its build tools or writable application code.
+
+## Node with pnpm
+
+Set a pinned `packageManager` in `package.json` and commit `pnpm-lock.yaml`. Why: Corepack selects the intended pnpm
+version, and the frozen lockfile makes installs repeatable.
+
+```dockerfile
+# syntax=docker/dockerfile:1
+FROM node:24-bookworm-slim AS build
+WORKDIR /app
+RUN corepack enable
+COPY package.json pnpm-lock.yaml ./
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store pnpm install --frozen-lockfile --store-dir=/pnpm/store
+COPY . .
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
+    pnpm run build && CI=true npm_config_store_dir=/pnpm/store pnpm prune --prod && mkdir -p node_modules
+
+FROM node:24-bookworm-slim
+WORKDIR /app
+COPY --from=build /app/package.json ./
+COPY --from=build /app/node_modules ./node_modules
+COPY --from=build /app/dist ./dist
+USER 65532:65532
+CMD ["node", "dist/server.js"]
+```
+
+The cache mount saves package downloads across builds. Why: source changes need not fetch unchanged packages again.
 
 ## Python
 
