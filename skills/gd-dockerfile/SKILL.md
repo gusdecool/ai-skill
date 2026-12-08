@@ -59,8 +59,9 @@ See [examples](references/examples.md) for patterns. Adapt them to the applicati
 
 ## Verify the result
 
-Replace placeholders and adapt the health request, paths, port and timing to the app. Never print secret values; use disposable test data. Use a local
-stand-in for external services and never production credentials. Why: builds alone do not prove runtime behavior.
+Replace placeholders and adapt the health request, paths, port and timing to the app. Never print secret values;
+use disposable test data. Use a local stand-in for external services and never production credentials. Why: builds
+alone do not prove runtime behavior.
 
 1. For fix, build the original first, then build the result. Record image sizes and elapsed rebuild time after a
    reversible one-line source change in each version; inspect BuildKit output for a cached dependency step. For
