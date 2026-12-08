@@ -33,7 +33,7 @@ Each rule gets an id, a reason, how to check it and how to fix it.
 | D6 | Build secrets use `RUN --mount=type=secret`, never `COPY`, `ARG` or `ENV` | 7:29 |
 | D7 | Final stage runs as a non-root user with a numeric id | 8:16 |
 | D8 | Exec-form `CMD`/`ENTRYPOINT`; the app handles SIGTERM | 8:58 |
-| D9 | Base image pinning and updates, plus an image scan | 10:00 |
+| D9 | Specific version tags on base images (never `latest`), regular rebuild, image scan | 10:00 |
 
 My additions, marked in the skill as not from the video: cache mounts for package managers, a `HEALTHCHECK` where
 the platform uses it, and the trap that `alpine` (musl) can break native Node or Python packages.
@@ -64,6 +64,9 @@ as not verified. It never uses production values.
 - `skills/gd-dockerfile/SKILL.md`, `skills/gd-dockerfile/references/examples.md`, a README table row.
 - Proof the skill works: apply it to one real Dockerfile and a deliberately bad sample.
 
-## Open choices
+## Owner decisions (2026-12-09)
 
-Answered by the owner before the build: approach, D9 pinning policy, auto-load rule, real-world test target.
+- Approach A: `SKILL.md` plus `references/examples.md`.
+- D9: version tags only, no digest pinning. The skill says the video also suggests digest pins with an updater.
+- Auto load: the skill description only; no global trigger rule.
+- Real test: apply to one private app's Dockerfile and open a PR with the fixes in that repo.
