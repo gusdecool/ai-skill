@@ -58,7 +58,7 @@ prove it on a bad sample and on a real app.
 
 **Interfaces:** Consumes Task 1's rules and test procedure.
 
-- [ ] Audit in verify mode and build the original image; record size and rebuild time.
-- [ ] Fix the findings; keep deliberate choices as accepted exceptions.
-- [ ] Run the skill's test procedure against a local stand-in database and the repo's `make test lint build`.
-- [ ] Commit, push, open the pull request with before and after numbers. Do not merge or release.
+- [x] Audit in verify mode and build the original image; record size and rebuild time.
+- [x] Fix the findings; keep deliberate choices as accepted exceptions.
+- [x] Run the skill's test procedure against a local stand-in database and the repo's `make test lint build`.
+- [x] Commit, push, open the pull request with before and after numbers. Do not merge or release.

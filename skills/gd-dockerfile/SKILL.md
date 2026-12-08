@@ -112,7 +112,9 @@ alone do not prove runtime behavior.
    ```
 
 5. Scan if a scanner is already available; otherwise report the scan skipped. Do not install tools. Why: a rebuild
-   cannot by itself establish vulnerability status.
+   cannot by itself establish vulnerability status. Prefer Trivy. Docker Scout can send details of the image to
+   Docker, so ask the user before running it on a private image. Why: package lists of private code are not yours
+   to share.
    ```sh
    # Not run in validation: Trivy was not installed.
    trivy image example-app:after
