@@ -30,7 +30,9 @@ also rebuilds all later layers. Why: both facts determine image size, secret exp
   update goes stale, and unnecessary packages increase size and exposure.
 - **D4 Base:** Check runtime requirements and select the smallest suitable scratch, distroless, alpine or slim base.
   Preserve certificates, time zones, shell-dependent health checks and other actual needs. Why: a smaller base saves
-  space only if the app still works.
+  space only if the app still works. Use Debian (`slim` or full) for builder stages by default, also when the final
+  stage is scratch. Why: builder size never ships, a static binary does not depend on the builder's libc, and Debian
+  is easier to maintain than alpine.
 - **D5 Stages:** Check the final image for compilers, source and development dependencies; build in a full image and
   copy only needed artifacts into a runtime stage. Node and Python still need their runtime and production packages.
   For static Go on scratch, set `CGO_ENABLED=0` and include CA certificates. Why: build tools need not ship to users.
@@ -49,6 +51,10 @@ also rebuilds all later layers. Why: both facts determine image size, secret exp
 
 ## Additional guidance (not from the video)
 
+- Check which files are largest before changing bases. For Go, strip with `-ldflags="-s -w"` and build bundled tools
+  with only the drivers used (for example goose's `no_*` tags). Why: big binaries can outweigh the whole base image.
+- Moving to scratch also removes the shell, `/tmp`, time zones and any `HEALTHCHECK` tool. Why: check the deploy
+  files and the code for each before dropping them (Go can embed zones with `-tags=timetzdata`).
 - Consider BuildKit package-manager cache mounts when supported. Why: downloads can be reused across builds.
 - Add a `HEALTHCHECK` only where the platform uses it and its dependencies exist in the image. Why: platforms differ
   and a missing shell or probe can make a healthy container fail.
