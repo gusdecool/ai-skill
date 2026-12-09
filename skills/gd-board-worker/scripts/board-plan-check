@@ -18,9 +18,9 @@ key="$(jira_key "$1")" || fail 'invalid ticket key'
 plans=()
 for file in docs/superpowers/plans/*.md; do
   [ -f "$file" ] || continue
-  case "$(basename "$file")" in *"-$key-"* | *"-$key.md") plans+=("$file") ;; esac
+  if grep -qE "^Ticket: ${key}[[:space:]]*$" "$file"; then plans+=("$file"); fi
 done
-[ "${#plans[@]}" -eq 1 ] || fail 'expected exactly one plan with the ticket key in its filename'
+[ "${#plans[@]}" -eq 1 ] || fail 'expected exactly one plan with a Ticket: <key> line'
 counts="$(awk '
   /^### Task [0-9]+([:[:space:]]|$)/ {
     total++
