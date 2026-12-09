@@ -1498,7 +1498,7 @@ assert_eq "setup creates Agent models as a searchable Labels field" "1" \
 
 # The plan gate uses an isolated working directory and fake Jira comments.
 PLAN_GATE="$REPO/skills/gd-board-worker/scripts/board-plan-check"
-PLAN_DIR="$STUB_DIR/work/docs/superpowers/plans"
+PLAN_DIR="$STUB_DIR/work/docs/plans"
 mkdir -p "$PLAN_DIR"
 # A pick-provider score table (JSON-escaped newlines) that a dispatch comment must hold.
 SCORE_TABLE='| Provider | Score | Result |\n|---|---|---|\n| codex | 2 | chosen |'

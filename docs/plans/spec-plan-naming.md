@@ -1,6 +1,6 @@
 # Spec and plan naming plan
 
-**Spec:** `docs/superpowers/specs/spec-plan-naming-design.md` in gusdecool/agent-standards.
+**Spec:** `docs/specs/spec-plan-naming.md` in gusdecool/agent-standards.
 
 ### Task 1: Name board-worker specs and plans by module (mechanical)
 
