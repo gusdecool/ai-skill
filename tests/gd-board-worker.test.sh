@@ -1498,7 +1498,7 @@ assert_eq "setup creates Agent models as a searchable Labels field" "1" \
 
 # The plan gate uses an isolated working directory and fake Jira comments.
 PLAN_GATE="$REPO/skills/gd-board-worker/scripts/board-plan-check"
-PLAN_DIR="$STUB_DIR/work/docs/superpowers/plans"
+PLAN_DIR="$STUB_DIR/work/docs/plans"
 mkdir -p "$PLAN_DIR"
 # A pick-provider score table (JSON-escaped newlines) that a dispatch comment must hold.
 SCORE_TABLE='| Provider | Score | Result |\n|---|---|---|\n| codex | 2 | chosen |'
@@ -1508,13 +1508,16 @@ run_plan_gate() {
 }
 run_plan_gate
 assert_eq "missing plan blocks" "1 1" "$CODE $(grep -c . <<<"$ERR")"
-printf '### Task 1: One\n' >"$PLAN_DIR/2026-11-10-BM-1-test.md"
+printf 'Ticket: BM-12\n### Task 1: One (mechanical)\n' >"$PLAN_DIR/test.md"
+run_plan_gate
+assert_eq "another ticket's plan blocks" "1" "$CODE"
+printf 'Ticket: BM-1\n### Task 1: One\n' >"$PLAN_DIR/test.md"
 run_plan_gate
 assert_eq "untagged task blocks" "1" "$CODE"
-printf '### Task 1: One (mechanical)\n' >"$PLAN_DIR/2026-11-10-BM-1-test.md"
+printf 'Ticket: BM-1\n### Task 1: One (mechanical)\n' >"$PLAN_DIR/test.md"
 run_plan_gate
 assert_eq "one tagged task needs no comment" "0" "$CODE"
-printf '### Task 2: Two (judgment)\n' >>"$PLAN_DIR/2026-11-10-BM-1-test.md"
+printf '### Task 2: Two (judgment)\n' >>"$PLAN_DIR/test.md"
 reset_curl '200|{"comments":[],"startAt":0,"maxResults":100,"total":0}'
 run_plan_gate
 assert_eq "two tasks need a dispatch comment" "1" "$CODE"
@@ -1531,7 +1534,7 @@ assert_eq "later comment pages are checked" "0" "$CODE"
 reset_curl '500|{}'
 run_plan_gate
 assert_eq "unreadable comments block with one line" "1 1" "$CODE $(grep -c . <<<"$ERR")"
-printf '### Task 3: Three\n' >>"$PLAN_DIR/2026-11-10-BM-1-test.md"
+printf '### Task 3: Three\n' >>"$PLAN_DIR/test.md"
 run_plan_gate
 assert_eq "any untagged task blocks" "1" "$CODE"
 
