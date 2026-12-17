@@ -23,6 +23,12 @@ reviewed or versioned, so the fix or the new rule can vanish without a trace.
 Keep each change about one skill, and make the pull request say what changed and why, so a reviewer can judge the rule
 rather than guess at the intent.
 
+A skill's frontmatter `description` must state only when to load the skill (the trigger condition), never a summary of
+its rules.
+
+Why: the skill index is always loaded into agent prompts, so putting rules inside `description` defeats lazy-loading,
+bloats unrelated sessions, and can cause agents to follow a truncated summary instead of reading the full skill.
+
 ## 2. Install the skill after the merge
 
 Once the pull request is merged, install the merged version globally with `npx skills update -g`, run from your home
@@ -41,6 +47,7 @@ Why: agents read the local install, so a merged change has no effect until it is
 ## Checklist before you finish
 
 - [ ] The edit was made in the source repository on a branch, not in an install folder.
+- [ ] The skill's frontmatter `description` states only when to load it (trigger condition), not a summary of its rules.
 - [ ] A pull request is open, with the reason for the change in its description.
 - [ ] The repository's own checks pass on the PR: loaded `gd-git-workflow`, ran `gh pr checks <n> --watch` until none
       is pending or failing, and `gh pr view <n> --json mergeable,mergeStateStatus` is `MERGEABLE` and `CLEAN`. Why: a
