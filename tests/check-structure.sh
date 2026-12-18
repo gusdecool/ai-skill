@@ -78,7 +78,8 @@ while IFS= read -r file; do
   case "$file" in
     skills/*/SKILL.md|skills/*/adapters/*/agents/*.md|tools/model-watch/models.sources.json) continue ;;
   esac
-  awk -v f="$file" 'length > 120 { print "FAIL: " f ":" FNR " is " length " chars"; bad = 1 }
+  # Markdown table rows (lines starting with |) cannot be wrapped, so they are exempt.
+  awk -v f="$file" '/^[[:space:]]*\|/ { next } length > 120 { print "FAIL: " f ":" FNR " is " length " chars"; bad = 1 }
                     END { exit bad }' "$file" || FAILS=$((FAILS + 1))
 done < <(git ls-files '*.sh' '*.md' '*.json' '*.yml')
 
