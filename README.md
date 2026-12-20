@@ -13,6 +13,7 @@ that read the shared skills folder.
 | `gd-board-issue` | Write a board-ready issue (final spec, Auto merge) | [SKILL.md][gd-board-issue] |
 | `gd-board-worker` | Work a board ticket: PR, CI, merge, UAT, card to QA | [SKILL.md][gd-board-worker] |
 | `gd-dashboard-design` | Mockup-first dashboard design, metric audit, % scaling | [SKILL.md][gd-dashboard-design] |
+| `gd-design-template` | Design template standard: tokens, base components, preview, drift check | [SKILL.md][gd-design-template] |
 | `gd-dockerfile` | Build and review smaller, safer Docker images | [SKILL.md][gd-dockerfile] |
 | `gd-git-workflow` | Git rules: branches, commits, PRs, CI, project board | [SKILL.md][gd-git-workflow] |
 | `gd-infra-conventions` | IaC, CI pinning, migrations, deploy logs | [SKILL.md][gd-infra-conventions] |
@@ -34,6 +35,7 @@ the same in every agent. A Claude Code plugin adds its own prefix (see Install).
 [gd-board-issue]: skills/gd-board-issue/SKILL.md
 [gd-board-worker]: skills/gd-board-worker/SKILL.md
 [gd-dashboard-design]: skills/gd-dashboard-design/SKILL.md
+[gd-design-template]: skills/gd-design-template/SKILL.md
 [gd-dockerfile]: skills/gd-dockerfile/SKILL.md
 [gd-git-workflow]: skills/gd-git-workflow/SKILL.md
 [gd-infra-conventions]: skills/gd-infra-conventions/SKILL.md
