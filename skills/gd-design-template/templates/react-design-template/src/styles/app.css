@@ -1,0 +1,16 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+body {
+  margin: 0;
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  line-height: var(--leading-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+dialog::backdrop {
+  background-color: rgb(24 24 27 / 0.5);
+  backdrop-filter: blur(2px);
+}
