@@ -12,7 +12,7 @@ metadata:
 Every web app keeps one agreed design template as the single source of truth for typography, colors, spacing, and UI
 components, so pages never drift from the design over time.
 
-## The four rules
+## The five rules
 
 1. **Template first.** Before building any page in a project that has no template, set up the template in the project's
    own stack: theme tokens (typography, colors, spacing, radius, shadow, breakpoints) plus real, working base
@@ -30,6 +30,12 @@ components, so pages never drift from the design over time.
    When a needed component or variant is missing, add it to the template, showcase it on the preview page, and get
    agreement first, then use it on the page.
    Why: adding missing pieces to the template keeps the component catalog complete and prevents one-off page widgets.
+5. **Approved mockup is the contract.** After building a page from an approved mockup and before reporting done, run
+   it locally and open it next to the mockup in the Orca browser at the same viewport sizes, screenshot both, compare
+   region by region (layout, rows and columns, sizes, scroll areas, colors, states), list every deviation, fix, re-shoot,
+   and repeat until none remain. Put the side-by-side screenshots, the deviation list and the reason for each
+   intentional difference in the PR proof artifact.
+   Why: a page shipped with filters stacked full width and an unscrolled list, unlike the approved mockup.
 
 ## Finding and using an existing template
 
