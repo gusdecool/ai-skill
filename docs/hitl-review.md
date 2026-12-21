@@ -442,3 +442,8 @@ Applied later (BM-381, owner decision): §5.7 item 1. A `BOARD-WORKER` session n
 a green, ready PR, moves the ticket to QA (HITL for a human-setup ticket) and leaves the merge, the deploy watch and
 the move to Done to the orchestrator or the owner, who runs `board-merge-gate` first. The Jira `Auto merge` checkbox
 is untouched; the grant format (§5.9 item 1) is still open.
+
+Still open after BM-381: the local merge grant (§5.9 item 1: a session or owner-written queue grant that the gate
+verifies instead of trusting the Jira `Auto merge` checkbox) and, with it, dropping the `Auto merge` question in
+`gd-board-issue` (§5.8 item 1) and the unattended queue's own authority (§5.7 item 1, unattended part). The gate also
+blocks tickets with more than one component, so a multi-repo merge by the orchestrator still stops at the report.
