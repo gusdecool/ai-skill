@@ -40,6 +40,8 @@ stop and report; the orchestrator (see `gd-orchestrate-ticket`, "Merge and deplo
 watches the deploy. Why: the session that reads untrusted repo files, CI logs and web pages must not also hold the
 merge, so an injection there cannot reach it.
 
+- `board-merge-qa` (list, merge, deploy, finish) is the orchestrator's step that merges tickets left in QA; you never
+  run it. Its `merge` needs a `--confirm` phrase that only the orchestrator types after the owner's word.
 - `board-merge-gate <ticket-key> <pr-number>` is the check the orchestrator runs before it merges; you do not run it.
   It passes only when: the repo owner is in `BOARD_ALLOWED_OWNERS`, the repo visibility is not blocked by the config,
   a human ticked the `Auto merge` checkbox field of the ticket, the PR is the ticket's own open PR aimed at an
@@ -88,10 +90,11 @@ merge, so an injection there cannot reach it.
 The other scripts (`board-precheck`, `board-pick-next`, `pick-provider`, `board-cleanup`) belong to the dispatcher.
 Do not run them.
 
-Dependencies: `board-pick-next` honors the Jira "Blocks" links (a blocker is finished in QA or Done). It takes a
-Todo blocker before its dependent, makes a dependent wait while a blocker is In progress, and moves a dependent to
-HITL with a comment when a blocker is in any other status or the tickets form a cycle. A worker never reads or
-changes links: it works the ticket it was given.
+Dependencies: `board-pick-next` honors the Jira "Blocks" links (a blocker is finished only when Done, never in QA).
+It takes a Todo blocker before its dependent, makes a dependent wait while a blocker is In progress or in QA, and
+moves a dependent to HITL with a comment when a blocker is in any other status or the tickets form a cycle. A worker
+never reads or changes links: it works the ticket it was given. Why QA does not count: a QA ticket's PR is still
+unmerged, so a dependent built on it would start from code that is not on the default branch.
 
 ## Clock
 

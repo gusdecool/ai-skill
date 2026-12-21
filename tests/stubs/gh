@@ -3,6 +3,7 @@
 # Output comes from $STUB_DIR/gh-<cmd>-<sub> (for example gh-project-item-list), for "issue view" from
 # $STUB_DIR/gh-issue-view-<last URL segment>, for "pr view <n> --repo <r> --json headRefName,state" from
 # $STUB_DIR/gh-pr-view (like "pr diff" from gh-pr-diff; gh-fail-pr-view makes it exit 1), and otherwise from $STUB_DIR/gh-output when it exists.
+# A file $STUB_DIR/gh-seq-<cmd>-<sub> (for example gh-seq-pr-view) wins: each call prints and removes its first line.
 set -uo pipefail
 
 echo "$*" >>"$STUB_DIR/gh-args"
@@ -13,7 +14,12 @@ key="gh-${1:-}-${2:-}"
 [ "$key" != "gh-issue-view" ] || key="$key-$(basename "${3:-}")"
 [ ! -f "$STUB_DIR/gh-fail-$1-$2" ] || exit 1
 [ ! -f "$STUB_DIR/gh-fail-${key#gh-}" ] || exit 1
-if [ -f "$STUB_DIR/$key" ]; then
+seq="$STUB_DIR/gh-seq-${key#gh-}"
+if [ -s "$seq" ]; then
+  head -n 1 "$seq"
+  tail -n +2 "$seq" >"$seq.next"
+  mv "$seq.next" "$seq"
+elif [ -f "$STUB_DIR/$key" ]; then
   cat "$STUB_DIR/$key"
 elif [ -f "$STUB_DIR/gh-output" ]; then
   cat "$STUB_DIR/gh-output"

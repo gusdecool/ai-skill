@@ -27,6 +27,8 @@ jobs:
         run: |
           bash tests/gd-model-policy.test.sh
           bash tests/gd-model-policy-claude.test.sh
+      - name: Board merge step tests
+        run: bash tests/board-merge-qa.test.sh
       - name: Orchestrate-ticket tests
         run: bash tests/gd-orchestrate-ticket.test.sh
       - name: Git workflow tests

@@ -17,7 +17,8 @@
 #       makes <key> wait for <blocker-key> (Jira link type "Blocks"); does nothing when the link exists. For the
 #       gd-board-issue skill; a BOARD-WORKER session never calls it.
 #   board-ticket-cli blockers <key>
-#       a JSON array [{key,status,finished}] of the tickets that block <key>; finished is true for QA and Done.
+#       a JSON array [{key,status,finished}] of the tickets that block <key>; finished is true only for Done (a QA
+#       ticket's PR is not merged yet).
 #   board-ticket-cli stats <key>
 #       reads the JSON that board-run-stats prints from stdin, adds its minutes, tokens and cost to the number fields
 #       "Agent minutes", "Agent tokens" and "Agent cost USD", adds the model labels (provider:model) to the multi-value
@@ -159,7 +160,8 @@ cmd_automerge() {
     >/dev/null || exit 2
 }
 
-# Prints the tickets that block the given one as [{key,status,finished}]; finished is true for QA and Done.
+# Prints the tickets that block the given one as [{key,status,finished}]; finished is true only for Done (a QA
+# ticket's PR is not merged yet).
 # Only "Blocks" links where the ticket is the blocked one count (the other side and other link types are ignored).
 cmd_blockers() {
   local json
@@ -168,7 +170,7 @@ cmd_blockers() {
           | select(.type.name == "Blocks" and .inwardIssue != null)
           | .inwardIssue
           | {key: .key, status: (.fields.status.name // "")}
-          | . + {finished: (.status == "QA" or .status == "Done")}]' <<<"$json" \
+          | . + {finished: (.status == "Done")}]' <<<"$json" \
     || die "cannot read the links of $1"
 }
 

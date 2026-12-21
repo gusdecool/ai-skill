@@ -479,9 +479,14 @@ assert_eq "picking the blocker changes nothing" "0" "$(mutation_count)"
 set_todos "BM-30|Highest|$X|BM-31:Todo" "BM-31|High|$X|BM-32:Todo" "BM-32|Low|$X"
 run_pick
 assert_eq "a chain of Todo blockers is walked to the first one" "BM-32" "$(jq -r .key <<<"$OUT")"
-set_todos "BM-60|Highest|$X|BM-61:QA,BM-62:Done"
+set_todos "BM-60|Highest|$X|BM-62:Done"
 run_pick
-assert_eq "blockers in QA and Done do not block" "BM-60" "$(jq -r .key <<<"$OUT")"
+assert_eq "a blocker in Done does not block" "BM-60" "$(jq -r .key <<<"$OUT")"
+set_todos "BM-60|Highest|$X|BM-61:QA,BM-62:Done" "BM-63|Low|$X"
+run_pick
+assert_eq "a blocker in QA is unfinished: the dependent waits and the next ticket is picked" "BM-63" \
+  "$(jq -r .key <<<"$OUT")"
+assert_eq "a dependent waiting on a QA blocker is not moved or commented" "" "$(mutations BM-60)"
 set_todos "BM-90|Highest|$X|rel:BM-91:Backlog,out:BM-92:Backlog"
 run_pick
 assert_eq "a Relates link and a Blocks link from the other side are ignored" "BM-90" "$(jq -r .key <<<"$OUT")"

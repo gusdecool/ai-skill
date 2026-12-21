@@ -6,10 +6,11 @@
 # The repo of a ticket is its single component, named owner/repo. A ticket of a repo whose owner is not allowed is
 # ignored untouched; a ticket with no valid component stays a candidate so the readiness check parks it.
 # A Todo ticket that is not ready moves to HITL, then gets a comment naming what is missing.
-# Dependencies (Jira "Blocks" links; a blocker is finished in QA or Done): a ticket whose unfinished blockers are all
-# in Todo is replaced by the first of them (walked down the chain); a blocker In progress makes the ticket wait
-# quietly; a blocker in any other status (or in a repo of a not-allowed owner) moves the ticket to HITL with a comment
-# naming it; a cycle moves every ticket in it to HITL.
+# Dependencies (Jira "Blocks" links; a blocker is finished only when Done, never in QA, because a QA ticket's PR is
+# not merged yet): a ticket whose unfinished blockers are all in Todo is replaced by the first of them (walked down
+# the chain); a blocker In progress or in QA makes the ticket wait quietly; a blocker in any other status (or in a
+# repo of a not-allowed owner) moves the ticket to HITL with a comment naming it; a cycle moves every ticket in it
+# to HITL.
 # --dry-run only skips unready tickets: it never comments, labels or moves anything.
 set -euo pipefail
 
@@ -56,14 +57,14 @@ ticket_repo() {
 }
 
 # Prints the unfinished blockers of a ticket as [{key,status}]: "Blocks" links where it is the blocked one, minus
-# blockers in QA or Done. A blocker parked during this run counts as HITL.
+# blockers in Done. A blocker parked during this run counts as HITL.
 open_blockers() {
   jq -c --arg k "$1" --arg parked "$PARKED" '
     [.[] | select(.key == $k) | (.fields.issuelinks // [])[]
      | select(.type.name == "Blocks" and .inwardIssue != null) | .inwardIssue
      | .key as $bk
      | {key: $bk, status: (if ($parked | contains(" " + $bk + " ")) then "HITL" else (.fields.status.name // "") end)}
-     | select(.status != "QA" and .status != "Done")]' <<<"$items"
+     | select(.status != "Done")]' <<<"$items"
 }
 
 # Exits 0 when the ticket belongs to a repo owner in BOARD_ALLOWED_OWNERS, or has no valid repo (the readiness check
@@ -75,8 +76,8 @@ owner_allowed() {
 }
 
 # Decides what to do with a ticket, following its Todo blockers. Args: key, path (the tickets walked so far).
-# Prints one line: "READY|key" (take it), "WAIT" (a blocker is In progress), "PARK|key|reason" (the ticket moves
-# to HITL) or "CYCLE|keys" (those tickets block each other).
+# Prints one line: "READY|key" (take it), "WAIT" (a blocker is In progress or in QA), "PARK|key|reason" (the ticket
+# moves to HITL) or "CYCLE|keys" (those tickets block each other).
 resolve() {
   local key="$1" path="$2" blockers bad="" b first padded rest
   padded=" $path "
@@ -87,7 +88,7 @@ resolve() {
   fi
   blockers="$(open_blockers "$key")" || die "cannot read the links of $key"
   if [ "$(jq 'length' <<<"$blockers")" -eq 0 ]; then echo "READY|$key"; return; fi
-  bad="$(jq -r '[.[] | select(.status != "Todo" and .status != "In progress") | "\(.key) (\(.status))"]
+  bad="$(jq -r '[.[] | select(.status | IN("Todo", "In progress", "QA") | not) | "\(.key) (\(.status))"]
     | join(", ")' <<<"$blockers")"
   # A Todo blocker that is not in the listing, or in a repo the worker may not touch, is as good as not queued.
   for b in $(jq -r '.[] | select(.status == "Todo") | .key' <<<"$blockers"); do
@@ -99,7 +100,7 @@ resolve() {
     echo "PARK|$key|Blocked by $bad. Queue or finish the blocker first, then move this ticket back to Todo."
     return
   fi
-  if jq -e 'any(.[]; .status == "In progress")' <<<"$blockers" >/dev/null; then echo "WAIT"; return; fi
+  if jq -e 'any(.[]; .status | IN("In progress", "QA"))' <<<"$blockers" >/dev/null; then echo "WAIT"; return; fi
   first="$(jq -r 'map(.key) | sort_by(sub("^.*-"; "") | tonumber) | .[0]' <<<"$blockers")"
   resolve "$first" "${path:+$path }$key"
 }
