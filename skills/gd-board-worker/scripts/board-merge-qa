@@ -142,7 +142,7 @@ cmd_deploy() {
   if [ -n "$url" ]; then
     health=mismatch
     for ((i = 0; i < ${HEALTH_TRIES:-30}; i++)); do
-      body="$(curl --silent --max-time 15 --write-out '\n%{http_code}' "$url" 2>/dev/null)" || body=""
+      body="$(curl --silent --max-time 15 --write-out '\n%{http_code}' "$url" 2>/dev/null </dev/null)" || body=""
       code="${body##*$'\n'}"
       body="${body%$'\n'*}"
       version=""

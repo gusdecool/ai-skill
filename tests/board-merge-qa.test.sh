@@ -83,8 +83,8 @@ assert_eq "a multi-component ticket is listed as blocked with the reason" "false
 assert_eq "list never merges" "0" "$(calls 'pr merge')"
 echo '[{"number":3,"url":"u","headRefName":"BM-5-fix","isDraft":true}]' >"$STUB_DIR/gh-pr-list"
 run list
-assert_eq "a draft PR is not a ready PR" "false 0" \
-  "$(jq -r 'select(.key == "BM-5") | "\(.allowed) \(.blocked[0] | contains("found 0") | if . then 0 else 1 end)"' <<<"$OUT")"
+assert_eq "a draft PR is not a ready PR" "false true" \
+  "$(jq -r 'select(.key == "BM-5") | "\(.allowed) \(.blocked[0] | contains("found 0"))"' <<<"$OUT")"
 echo '[{"number":3,"url":"u","headRefName":"BM-5-fix","isDraft":false},
 {"number":4,"url":"u","headRefName":"BM-5-again","isDraft":false}]' >"$STUB_DIR/gh-pr-list"
 run list
