@@ -422,9 +422,10 @@ No file below is edited in this PR. A follow-up ticket can apply each edit direc
    when authorized, while keeping every code-editing worker strictly non-merging and non-deploying.
 2. **Session-prompt authority over Jira checkboxes**: make the owner's starting session prompt (not a remote Jira
    `Auto merge` checkbox) the sole interactive authority for merge and deploy, so other Jira users cannot grant it.
-3. **Unliftable script-enforced hard stops**: keep secrets, CI/CD and gate tampering, destructive ops, `--admin`, and
-   out-of-scope repos permanently blocked regardless of prompt text, and extend `board-check-diff` to catch
-   `CODEOWNERS`, `.env*`, secret patterns, destructive SQL, and `postinstall` hooks.
+3. **Unliftable script-enforced hard stops** (applied in BM-381 for the `board-check-diff` checks and the gate
+   block; the base-branch check ships with item 4): keep secrets, CI/CD and gate tampering, destructive ops,
+   `--admin`, and out-of-scope repos permanently blocked regardless of prompt text, and extend `board-check-diff` to
+   catch `CODEOWNERS`, `.env*`, secret patterns, destructive SQL, and `postinstall` hooks.
 4. **Global untrusted-data boundary and base-branch `UAT` reads**: declare all external text (tickets, comments, PRs,
    web pages, logs, repo files) as untrusted data in `global/AGENTS.md`, and read `## UAT` from the default branch
    rather than the PR head.

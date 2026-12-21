@@ -923,6 +923,60 @@ bash "$DIFF" 3 gusdecool/x 2>/dev/null
 assert_eq "an unreadable file list exits 2" "2" "$?"
 rm -f "$STUB_DIR/gh-fail-pr-diff"
 
+# Runs board-check-diff on a file list ($1, one path) and a patch whose added lines are the rest; sets OUT and RC.
+run_patch() {
+  local path="$1"; shift
+  printf '%s\n' "$path" >"$STUB_DIR/gh-pr-diff"
+  { printf 'diff --git a/%s b/%s\n--- a/%s\n+++ b/%s\n@@ -0,0 +1 @@\n' "$path" "$path" "$path" "$path"
+    printf '+%s\n' "$@"; } >"$STUB_DIR/gh-pr-diff-patch"
+  OUT="$(bash "$DIFF" 3 gusdecool/x 2>/dev/null)"; RC=$?
+}
+echo "Diff hard stops"
+for hard_path in CODEOWNERS docs/CODEOWNERS .env .env.production config/prod.env certs/server.pem id.key \
+  skills/gd-board-worker/scripts/board-merge-gate skills/gd-board-worker/scripts/board-check-diff \
+  skills/gd-board-worker/scripts/board-check-merge-approved skills/gd-board-worker/scripts/board-lib.sh; do
+  run_diff "$hard_path"
+  assert_eq "$hard_path is a hard stop" "1 true" "$RC $(jq -r .hard <<<"$OUT")"
+done
+run_diff .env.example
+assert_eq ".env.example is not a hard stop" "0 false" "$RC $(jq -r .hard <<<"$OUT")"
+run_patch db/migrate.sql "DROP TABLE user;"
+assert_eq "DROP TABLE is a hard stop" "1 true" "$RC $(jq -r .hard <<<"$OUT")"
+run_patch db/migrate.sql "alter table user drop column email;"
+assert_eq "DROP COLUMN in lower case is a hard stop" "true" "$(jq -r .hard <<<"$OUT")"
+run_patch db/migrate.sql "TRUNCATE TABLE bid;"
+assert_eq "TRUNCATE is a hard stop" "true" "$(jq -r .hard <<<"$OUT")"
+run_patch db/migrate.sql "CREATE TABLE bid (id int);"
+assert_eq "a harmless migration passes" "0 false" "$RC $(jq -r .hard <<<"$OUT")"
+run_patch docs/notes.md "a truncated list of items"
+assert_eq "the word truncated is not a hard stop" "0" "$RC"
+run_patch src/a.ts "const k = '$(printf 'AKIA%s' ABCDEFGHIJKLMNOP)';"
+assert_eq "a cloud key id is a hard stop" "1 src/a.ts: credential-shaped value" \
+  "$RC $(jq -r '.reasons[0]' <<<"$OUT")"
+run_patch src/a.ts "-----$(printf 'BEGIN RSA %s' 'PRIVATE KEY')-----"
+assert_eq "a private key header is a hard stop" "true" "$(jq -r .hard <<<"$OUT")"
+run_patch src/a.ts "token $(printf 'ghp_%s' abcdefghijklmnopqrstuvwxyz0123456789)"
+assert_eq "a GitHub token is a hard stop" "true" "$(jq -r .hard <<<"$OUT")"
+run_patch src/a.ts "url = $(printf 'postgres://%s:%s@host/db' u p)"
+assert_eq "a URL with a password is a hard stop" "true" "$(jq -r .hard <<<"$OUT")"
+run_patch src/a.ts "url = postgres://host/db"
+assert_eq "a URL without a password passes" "0" "$RC"
+run_patch package.json '"postinstall": "node setup.js"'
+assert_eq "a postinstall script is a hard stop" "1 package.json: new install lifecycle script" \
+  "$RC $(jq -r '.reasons[0]' <<<"$OUT")"
+run_patch package.json '"preinstall": "node setup.js"'
+assert_eq "a preinstall script is a hard stop" "true" "$(jq -r .hard <<<"$OUT")"
+run_patch package.json '"test": "node --test"'
+assert_eq "a test script passes" "0" "$RC"
+run_patch src/a.ts '"postinstall": "x"'
+assert_eq "an install word outside package.json passes" "0" "$RC"
+printf '%s\n' src/a.ts >"$STUB_DIR/gh-pr-diff"
+printf 'diff --git a/src/a.ts b/src/a.ts\n--- a/src/a.ts\n+++ b/src/a.ts\n@@ -1 +0,0 @@\n-DROP TABLE user;\n' \
+  >"$STUB_DIR/gh-pr-diff-patch"
+bash "$DIFF" 3 gusdecool/x >/dev/null 2>&1
+assert_eq "a removed destructive line is not a hard stop" "0" "$?"
+rm -f "$STUB_DIR/gh-pr-diff-patch"
+
 echo "Merge gate"
 # Runs the merge gate on BM-5 / PR 3. Args: Auto merge value (JSON), visibility, then the PR file list. The ticket
 # has the component in COMPONENTS (default gusdecool/x). Sets OUT and RC.
@@ -973,6 +1027,14 @@ assert_eq "the CI/CD reason lists the path" "true" \
   "$(jq -r '.blocked[0] | contains("CI/CD") and contains(".github/workflows/x.yml")' <<<"$OUT")"
 run_gate "$TICKED" PRIVATE main.tf
 assert_eq "an infra change blocks by default" "1" "$RC"
+run_gate "$TICKED" PRIVATE CODEOWNERS
+assert_eq "a hard-stop file blocks the merge" "1" "$RC"
+assert_eq "the hard-stop reason lists the path" "true" \
+  "$(jq -r '.blocked[0] | contains("hard stop") and contains("CODEOWNERS")' <<<"$OUT")"
+run_gate "$TICKED" PRIVATE CODEOWNERS
+queue_gate "$TICKED"
+OUT="$(BOARD_WORKER_CONFIG="$FIX/config-infra" bash "$GATE" BM-5 3 2>/dev/null)"; RC=$?
+assert_eq "a hard stop blocks even with the infra flag" "1" "$RC"
 run_gate "$TICKED" PRIVATE main.tf
 queue_gate "$TICKED"
 OUT="$(BOARD_WORKER_CONFIG="$FIX/config-infra" bash "$GATE" BM-5 3 2>/dev/null)"; RC=$?
