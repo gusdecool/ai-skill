@@ -44,6 +44,11 @@ if grep -q 'add HITL' skills/gd-board-worker/SKILL.md; then
   fail "gd-board-worker SKILL.md adds the HITL label"
 fi
 
+# A board worker never merges: its skill must not tell it to run the merge command.
+if grep -qE 'Merge only with|gh pr merge --repo' skills/gd-board-worker/SKILL.md; then
+  fail "gd-board-worker SKILL.md tells the worker to merge"
+fi
+
 # Dispatch needs a tier so the balancer includes the model required by the board worker.
 if ! grep -qE -- '--reserved.*--tier|--tier.*--reserved' skills/gd-board-worker/SKILL.md; then
   fail "gd-board-worker SKILL.md: --reserved must share a line with --tier"

@@ -64,6 +64,24 @@ board_repo_visibility() {
   gh repo view "$1" --json visibility 2>/dev/null | jq -er '.visibility | ascii_downcase' || return 2
 }
 
+# Prints a repo's default branch name. Returns 2 when it cannot be read.
+board_default_branch() {
+  gh repo view "$1" --json defaultBranchRef 2>/dev/null |
+    jq -er '.defaultBranchRef.name | strings | select(length > 0)' || return 2
+}
+
+# Prints the branch named by the first line of the "## UAT" section of the README on branch $2 of repo $1, read from
+# that branch and never from a PR, or nothing when there is no branch (none, unknown, no section). Returns 2 when the
+# README cannot be read. Why: a PR must not control the branch check that gates its own merge.
+board_uat_branch() {
+  local readme
+  readme="$(gh api -H "Accept: application/vnd.github.raw" "repos/$1/contents/README.md?ref=$2" 2>/dev/null)" ||
+    return 2
+  awk '/^##[[:space:]]+UAT[[:space:]]*$/ {on=1; next} on && /^##/ {exit}
+    on && NF {sub(/^[[:space:]]*UAT:[[:space:]]*/, ""); sub(/[[:space:]]*\|.*$/, ""); print; exit}' <<<"$readme" |
+    grep -vixE 'none|unknown' || true
+}
+
 # Exits 0 when the repo's visibility is blocked by config, 1 when it is allowed, 2 when it cannot be read (treat as
 # blocked: fail closed).
 board_visibility_blocked() {
