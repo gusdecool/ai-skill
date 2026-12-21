@@ -114,9 +114,9 @@ hand. The Epic row follows Jira's documented hierarchy; it was not run against p
    Before moving any existing ticket to Todo, read it with `board-ticket-cli view <key>`. If `autoMerge` is not `true`,
    ask the step 6 question first, default no, and on yes run `board-ticket-cli automerge <key>`. Why: an unticked box
    is a silent no, and the user should decide it once, not discover an unmerged PR later.
-   When the user asks you to implement the ticket in this session, follow `gd-board-worker` for the steps and
-   merge it as its "Merge permission" says: with the box ticked, run `board-merge-gate` after green CI and merge when
-   it passes. Why: leaving the PR open after a ticked box ignores the user's decision.
+   When the user asks you to implement the ticket in this session, follow `gd-board-worker` for the steps; it
+   stops at a green, ready PR. The orchestrator or the owner merges it, after `board-merge-gate` passes. Why: a worker
+   never merges, so the PR waits for that merge, and the ticket sits in QA until then.
 9. **Report** the ticket URL, the status, the Auto merge value, the blockers linked and any warning from step 5.
    When the new ticket is moved to Todo while a blocker is still in Backlog, say that the dispatcher will move it
    to HITL until the blocker is queued.

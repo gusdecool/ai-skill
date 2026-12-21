@@ -986,11 +986,14 @@ queue_gate() {
   reset_curl "200|$(jq -cn --argjson c "$COMPONENTS" '{fields: {components: $c}}')" "200|$FIELDS_OK" \
     "200|$(jq -cn --argjson v "$1" '{fields: {customfield_10036: $v}}')"
 }
-PRVIEW='{"headRefName":"BM-5-fix-it","state":"OPEN"}'
+PRVIEW='{"headRefName":"BM-5-fix-it","state":"OPEN","baseRefName":"main"}'
+# The README on the default branch, as the gate reads it; tests change it to test the UAT branch.
+README_DEFAULT=$'# x\n\n## UAT\n\nUAT: none\n'
 run_gate() {
   queue_gate "$1"
   printf '%s\n' "$PRVIEW" >"$STUB_DIR/gh-pr-view"
-  echo "{\"visibility\":\"$2\"}" >"$STUB_DIR/gh-repo-view"
+  echo "{\"visibility\":\"$2\",\"defaultBranchRef\":{\"name\":\"main\"}}" >"$STUB_DIR/gh-repo-view"
+  printf '%s' "$README_DEFAULT" >"$STUB_DIR/gh-api--H"
   printf '%s\n' "${@:3}" >"$STUB_DIR/gh-pr-diff"
   : >"$STUB_DIR/calls.log"
   OUT="$(bash "$GATE" BM-5 3 2>/dev/null)"; RC=$?
@@ -1077,12 +1080,12 @@ assert_eq "the blocked output is valid JSON" "true" \
 
 # Runs the gate for PR view JSON $1 on a valid, approved, private-repo ticket; sets OUT and RC.
 run_gate_pr() { PRVIEW="$1"; run_gate "$TICKED" PRIVATE src/a.ts; }
-run_gate_pr '{"headRefName":"BM-5-x","state":"OPEN"}'
+run_gate_pr '{"headRefName":"BM-5-x","state":"OPEN","baseRefName":"main"}'
 assert_eq "an open PR on the ticket branch passes" "0" "$RC"
 assert_eq "the repo is printed on success" "gusdecool/x" "$(jq -r .repo <<<"$OUT")"
 assert_eq "the output keys are in order" '["allowed","repo","blocked"]' "$(jq -c 'keys_unsorted' <<<"$OUT")"
 assert_eq "the PR is looked up in the ticket's repo" "1" \
-  "$(grep -c -x 'pr view 3 --repo gusdecool/x --json headRefName,state' "$STUB_DIR/calls.log" || true)"
+  "$(grep -c -x 'pr view 3 --repo gusdecool/x --json headRefName,state,baseRefName' "$STUB_DIR/calls.log" || true)"
 BRANCH_MSG="the PR branch does not belong to this ticket (it must start with BM-5-)"
 run_gate_pr '{"headRefName":"BM-55-x","state":"OPEN"}'
 assert_eq "a longer key prefix is another ticket" "1 $BRANCH_MSG" "$RC $(first_block)"
@@ -1101,7 +1104,7 @@ run_gate_pr 'not json'
 assert_eq "unparseable PR data blocks" "1 the PR could not be read in gusdecool/x" "$RC $(first_block)"
 run_gate_pr '{"state":"OPEN"}'
 assert_eq "PR data without a branch blocks" "1" "$RC"
-PRVIEW='{"headRefName":"BM-5-x","state":"OPEN"}'
+PRVIEW='{"headRefName":"BM-5-x","state":"OPEN","baseRefName":"main"}'
 touch "$STUB_DIR/gh-fail-pr-view"
 run_gate "$TICKED" PRIVATE src/a.ts
 rm -f "$STUB_DIR/gh-fail-pr-view"
@@ -1110,11 +1113,36 @@ assert_eq "a failing gh pr view never reaches the diff" "0" "$(grep -c 'pr diff'
 run_gate_pr '{"headRefName":"BM-5-x","state":"MERGED"}'
 assert_eq "a blocked PR keeps the other results (repo still printed)" "gusdecool/x" "$(jq -r .repo <<<"$OUT")"
 COMPONENTS='[]'
-run_gate_pr '{"headRefName":"BM-5-x","state":"OPEN"}'
+run_gate_pr '{"headRefName":"BM-5-x","state":"OPEN","baseRefName":"main"}'
 assert_eq "no valid component prints an empty repo" '""' "$(jq -c .repo <<<"$OUT")"
 assert_eq "no valid component never calls gh pr view" "0" "$(grep -c 'pr view' "$STUB_DIR/calls.log" || true)"
 COMPONENTS='[{"name":"gusdecool/x"}]'
-PRVIEW='{"headRefName":"BM-5-fix-it","state":"OPEN"}'
+PRVIEW='{"headRefName":"BM-5-fix-it","state":"OPEN","baseRefName":"main"}'
+
+echo "Merge gate base branch"
+run_gate_pr '{"headRefName":"BM-5-x","state":"OPEN","baseRefName":"develop"}'
+assert_eq "a PR to a branch other than the default blocks" "1" "$RC"
+assert_eq "the base reason names both branches" "true" \
+  "$(jq -r '.blocked[0] | contains("develop") and contains("main")' <<<"$OUT")"
+README_DEFAULT=$'# x\n\n## UAT\n\nUAT: develop | deploy.yml | https://example.test\n'
+run_gate_pr '{"headRefName":"BM-5-x","state":"OPEN","baseRefName":"develop"}'
+assert_eq "the UAT branch named on the default branch is allowed" "0" "$RC"
+run_gate_pr '{"headRefName":"BM-5-x","state":"OPEN","baseRefName":"other"}'
+assert_eq "a branch the UAT line does not name still blocks" "1" "$RC"
+README_DEFAULT=$'# x\n\n## UAT\n\nUAT: unknown\n'
+run_gate_pr '{"headRefName":"BM-5-x","state":"OPEN","baseRefName":"unknown"}'
+assert_eq "UAT: unknown never names a branch" "1" "$RC"
+README_DEFAULT=$'# x\n\n## UAT\n\nUAT: none\n'
+run_gate_pr '{"headRefName":"BM-5-x","state":"OPEN"}'
+assert_eq "a PR without a base branch blocks" "1" "$RC"
+run_gate_pr '{"headRefName":"BM-5-x","state":"OPEN","baseRefName":"main"}'
+touch "$STUB_DIR/gh-fail-api--H"
+queue_gate "$TICKED"
+OUT="$(bash "$GATE" BM-5 3 2>/dev/null)"; RC=$?
+rm -f "$STUB_DIR/gh-fail-api--H"
+assert_eq "an unreadable default-branch README blocks" "1 the default branch or its README UAT line could not be read" \
+  "$RC $(first_block)"
+README_DEFAULT=$'# x\n\n## UAT\n\nUAT: none\n'
 
 echo "Precheck"
 NOW_ISO=2026-11-06T12:00:00Z

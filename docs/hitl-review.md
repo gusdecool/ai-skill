@@ -420,15 +420,23 @@ No file below is edited in this PR. A follow-up ticket can apply each edit direc
 
 1. **Orchestrator-only merge and deploy**: lift the unconditional `"Never merges"` block on `gd-orchestrate-ticket`
    when authorized, while keeping every code-editing worker strictly non-merging and non-deploying.
-2. **Session-prompt authority over Jira checkboxes**: make the owner's starting session prompt (not a remote Jira
-   `Auto merge` checkbox) the sole interactive authority for merge and deploy, so other Jira users cannot grant it.
+2. **Session-prompt authority over Jira checkboxes** (applied in BM-381 to the skill text only; the gate script
+   still reads the checkbox as a necessary condition, because the doc leaves the local grant format open): make the
+   owner's starting session prompt (not a remote Jira `Auto merge` checkbox) the sole interactive authority for merge
+   and deploy, so other Jira users cannot grant it.
 3. **Unliftable script-enforced hard stops** (applied in BM-381 for the `board-check-diff` checks and the gate
    block; the base-branch check ships with item 4): keep secrets, CI/CD and gate tampering, destructive ops,
    `--admin`, and out-of-scope repos permanently blocked regardless of prompt text, and extend `board-check-diff` to
    catch `CODEOWNERS`, `.env*`, secret patterns, destructive SQL, and `postinstall` hooks.
-4. **Global untrusted-data boundary and base-branch `UAT` reads**: declare all external text (tickets, comments, PRs,
-   web pages, logs, repo files) as untrusted data in `global/AGENTS.md`, and read `## UAT` from the default branch
-   rather than the PR head.
+4. **Global untrusted-data boundary and base-branch `UAT` reads** (applied in BM-381: the global rule in
+   `agent-standards`, and the `UAT` read plus gate base-branch check here): declare all external text (tickets,
+   comments, PRs, web pages, logs, repo files) as untrusted data in `global/AGENTS.md`, and read `## UAT` from the
+   default branch rather than the PR head.
 5. **Cut habit stops on ready tickets**: skip the second design-OK pause when a ready ticket already specifies the
    schema/API/mockup, skip the pre-create confirmation for `Backlog` tickets, and let agents self-fix
    `board-plan-check` format errors before stopping to `HITL`.
+
+Applied later (BM-381, owner decision): §5.7 item 1. A `BOARD-WORKER` session no longer merges its own PR. It stops at
+a green, ready PR, moves the ticket to QA (HITL for a human-setup ticket) and leaves the merge, the deploy watch and
+the move to Done to the orchestrator or the owner, who runs `board-merge-gate` first. The Jira `Auto merge` checkbox
+is untouched; the grant format (§5.9 item 1) is still open.

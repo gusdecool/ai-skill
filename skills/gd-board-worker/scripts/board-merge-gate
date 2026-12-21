@@ -10,8 +10,9 @@
 #   4. the PR changes no CI/CD file (always a human), and no infra file unless BOARD_ALLOW_INFRA_CHANGE=true, and
 #      trips none of the hard stops of board-check-diff (secrets, CODEOWNERS and gate scripts, destructive SQL),
 #      which nothing can lift
-#   5. the PR in that repo is open and its branch starts with "<ticket key>-", so the component cannot point at
-#      an unrelated PR with the same number (checked before 4; if it blocks, 4 is skipped)
+#   5. the PR in that repo is open, its branch starts with "<ticket key>-" (so the component cannot point at an
+#      unrelated PR with the same number), and it targets the default branch or the UAT branch that the README on the
+#      default branch names (checked before 4; if it blocks, 4 is skipped)
 # Without a valid component, checks 1, 2, 4 and 5 are skipped and the merge is blocked.
 set -euo pipefail
 
@@ -61,7 +62,7 @@ esac
 # 5. The PR must be open in this repo and on this ticket's branch; without that there is nothing to trust.
 pr_ok=false
 if [ "$have_repo" = true ]; then
-  pr_json="$(gh pr view "$pr" --repo "$repo" --json headRefName,state 2>/dev/null)" || pr_json=""
+  pr_json="$(gh pr view "$pr" --repo "$repo" --json headRefName,state,baseRefName 2>/dev/null)" || pr_json=""
   state="$(jq -er '.state | strings' <<<"$pr_json" 2>/dev/null)" || state=""
   branch="$(jq -er '.headRefName | strings' <<<"$pr_json" 2>/dev/null)" || branch=""
   if [ -z "$state" ] || [ -z "$branch" ]; then
@@ -71,7 +72,18 @@ if [ "$have_repo" = true ]; then
   elif [ "${branch:0:$((${#key} + 1))}" != "$key-" ]; then
     blocked+=("the PR branch does not belong to this ticket (it must start with $key-)")
   else
-    pr_ok=true
+    base="$(jq -er '.baseRefName | strings' <<<"$pr_json" 2>/dev/null)" || base=""
+    # The base must be the default branch, or the UAT branch the default branch's README names, so the PR's own
+    # README cannot redirect where it lands.
+    if default="$(board_default_branch "$repo")" && uat="$(board_uat_branch "$repo" "$default")"; then
+      if [ -n "$base" ] && { [ "$base" = "$default" ] || [ "$base" = "$uat" ]; }; then
+        pr_ok=true
+      else
+        blocked+=("the PR targets '$base', not the default branch '$default' or the UAT branch named on it")
+      fi
+    else
+      blocked+=("the default branch or its README UAT line could not be read")
+    fi
   fi
 fi
 # 4. CI/CD and infra changes; they need a repo and a PR that passed check 5.
