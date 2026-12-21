@@ -443,7 +443,17 @@ a green, ready PR, moves the ticket to QA (HITL for a human-setup ticket) and le
 the move to Done to the orchestrator or the owner, who runs `board-merge-gate` first. The Jira `Auto merge` checkbox
 is untouched; the grant format (§5.9 item 1) is still open.
 
-Still open after BM-381: the local merge grant (§5.9 item 1: a session or owner-written queue grant that the gate
+Applied later (BM-382): the orchestrator's merge step for tickets that wait in QA. `board-merge-qa list` shows every
+QA ticket with its ready PR and the `board-merge-gate` verdict; `merge` runs the gate again and merges only with a
+`--confirm "merge <KEY> <PR>"` phrase that the orchestrator types after the owner's own words in the current session
+(`gd-orchestrate-ticket`, "Merge tickets that wait in QA"); `deploy` watches the workflow runs and the live health
+`version`; `finish` sets Done, then `git-cleanup` runs. The script cannot hear the owner, so the phrase is an explicit
+act, not proof. Blocker checks (`board-pick-next`, `ticket-gate`, `board-ticket-cli blockers`) now treat a blocker as
+finished only when Done: a QA blocker's PR is unmerged, so its dependent waits.
+
+Still open after BM-382: the local merge grant (§5.9 item 1: a session or owner-written queue grant that the gate
 verifies instead of trusting the Jira `Auto merge` checkbox) and, with it, dropping the `Auto merge` question in
 `gd-board-issue` (§5.8 item 1) and the unattended queue's own authority (§5.7 item 1, unattended part). The gate also
-blocks tickets with more than one component, so a multi-repo merge by the orchestrator still stops at the report.
+blocks tickets with more than one component, so a multi-repo ticket in QA is listed with that reason and the owner
+merges its PRs. The `--confirm` phrase is not machine-verified against the owner's words; only a grant the gate can
+check would close that.

@@ -227,8 +227,8 @@ LINKS+='{"type":{"name":"Relates"},"inwardIssue":{"key":"BM-3","fields":{"status
 reset_curl "200|$LINKS"
 run blockers BM-5
 assert_eq "blockers exits 0" "0" "$CODE"
-assert_eq "blockers lists only the Blocks links where the ticket is blocked, with finished for QA and Done" \
-  '[{"key":"BM-1","status":"QA","finished":true},{"key":"BM-2","status":"Todo","finished":false},'\
+assert_eq "blockers lists only the Blocks links where the ticket is blocked, with finished only for Done, not QA" \
+  '[{"key":"BM-1","status":"QA","finished":false},{"key":"BM-2","status":"Todo","finished":false},'\
 '{"key":"BM-4","status":"Done","finished":true}]' "$OUT"
 reset_curl '200|{"fields":{"issuelinks":[]}}'
 run blockers BM-5
