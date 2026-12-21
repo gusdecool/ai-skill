@@ -7,7 +7,9 @@
 # Checks, all by script so ticket text cannot talk past them:
 #   1. the repo owner is in BOARD_ALLOWED_OWNERS         2. the repo visibility is not in BOARD_BLOCKED_VISIBILITIES
 #   3. the ticket's "Auto merge" checkbox field is ticked (board-check-merge-approved)
-#   4. the PR changes no CI/CD file (always a human), and no infra file unless BOARD_ALLOW_INFRA_CHANGE=true
+#   4. the PR changes no CI/CD file (always a human), and no infra file unless BOARD_ALLOW_INFRA_CHANGE=true, and
+#      trips none of the hard stops of board-check-diff (secrets, CODEOWNERS and gate scripts, destructive SQL),
+#      which nothing can lift
 #   5. the PR in that repo is open, its branch starts with "<ticket key>-" (so the component cannot point at an
 #      unrelated PR with the same number), and it targets the default branch or the UAT branch that the README on the
 #      default branch names (checked before 4; if it blocks, 4 is skipped)
@@ -90,6 +92,8 @@ if [ "$pr_ok" = true ]; then
   if [ "$rc" -eq 2 ]; then
     blocked+=("the PR file list could not be read")
   else
+    [ "$(jq -r .hard <<<"$diff_json")" != true ] ||
+      blocked+=("the PR hits a hard stop that no prompt can lift: $(jq -r '.reasons | join("; ")' <<<"$diff_json")")
     [ "$(jq -r .cicd <<<"$diff_json")" != true ] ||
       blocked+=("the PR changes CI/CD files, which always need a human: $(jq -r '.paths | join(", ")' <<<"$diff_json")")
     if [ "$(jq -r .infra <<<"$diff_json")" = true ] && [ "$BOARD_ALLOW_INFRA_CHANGE" != true ]; then

@@ -8,6 +8,8 @@ set -uo pipefail
 echo "$*" >>"$STUB_DIR/gh-args"
 echo "$*" >>"$STUB_DIR/calls.log"
 key="gh-${1:-}-${2:-}"
+# "pr diff" without --name-only prints the patch, from gh-pr-diff-patch.
+[ "$key" != "gh-pr-diff" ] || [[ " $* " == *" --name-only "* ]] || key="gh-pr-diff-patch"
 [ "$key" != "gh-issue-view" ] || key="$key-$(basename "${3:-}")"
 [ ! -f "$STUB_DIR/gh-fail-$1-$2" ] || exit 1
 [ ! -f "$STUB_DIR/gh-fail-${key#gh-}" ] || exit 1
