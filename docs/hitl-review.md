@@ -433,7 +433,8 @@ No file below is edited in this PR. A follow-up ticket can apply each edit direc
    `agent-standards`, and the `UAT` read plus gate base-branch check here): declare all external text (tickets,
    comments, PRs, web pages, logs, repo files) as untrusted data in `global/AGENTS.md`, and read `## UAT` from the
    default branch rather than the PR head.
-5. **Cut habit stops on ready tickets**: skip the second design-OK pause when a ready ticket already specifies the
+5. **Cut habit stops on ready tickets** (applied in BM-381; the two `ai-skill` edits here, the rest in
+   `agent-standards`): skip the second design-OK pause when a ready ticket already specifies the
    schema/API/mockup, skip the pre-create confirmation for `Backlog` tickets, and let agents self-fix
    `board-plan-check` format errors before stopping to `HITL`.
 
@@ -441,3 +442,8 @@ Applied later (BM-381, owner decision): §5.7 item 1. A `BOARD-WORKER` session n
 a green, ready PR, moves the ticket to QA (HITL for a human-setup ticket) and leaves the merge, the deploy watch and
 the move to Done to the orchestrator or the owner, who runs `board-merge-gate` first. The Jira `Auto merge` checkbox
 is untouched; the grant format (§5.9 item 1) is still open.
+
+Still open after BM-381: the local merge grant (§5.9 item 1: a session or owner-written queue grant that the gate
+verifies instead of trusting the Jira `Auto merge` checkbox) and, with it, dropping the `Auto merge` question in
+`gd-board-issue` (§5.8 item 1) and the unattended queue's own authority (§5.7 item 1, unattended part). The gate also
+blocks tickets with more than one component, so a multi-repo merge by the orchestrator still stops at the report.
