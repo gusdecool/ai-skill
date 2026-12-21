@@ -1,10 +1,14 @@
 #!/usr/bin/env bash
 # Classifies the files a PR changes, so a script (not the model) decides what needs a human.
 # Usage: board-check-diff <pr-number> <owner/repo>
-# Prints {"cicd":bool,"infra":bool,"paths":[flagged paths]}; exits 0 when nothing is flagged, 1 when something is,
-# 2 when the file list cannot be read.
+# Prints {"cicd":bool,"infra":bool,"hard":bool,"paths":[flagged paths],"reasons":[hard-stop reasons]}; exits 0 when
+# nothing is flagged, 1 when something is, 2 when the diff cannot be read.
 # CI/CD files (workflows and pipelines) are where an injected change would persist or leak secrets, so they always
 # need a human. Infra files (IaC, container and cluster definitions) need one unless BOARD_ALLOW_INFRA_CHANGE=true.
+# Hard stops no prompt and no config can lift: CODEOWNERS and the merge-gate scripts themselves, real env files (any
+# .env* except .env.example) and key files, added lines holding destructive SQL (DROP TABLE, DROP COLUMN, TRUNCATE),
+# credential-shaped values, or a new install lifecycle script in a package.json. They set "hard" and fill "reasons".
+# Why: these are the changes that let an injected PR leak secrets, destroy data or switch off the gate that checks it.
 # Extra globs for a user's own layout come from BOARD_EXTRA_CICD_PATHS and BOARD_EXTRA_INFRA_PATHS in the config.
 set -euo pipefail
 
@@ -33,16 +37,46 @@ matches_any() {
   return 1
 }
 
+# Exits 0 when the lower-cased path $1 is a hard-stop file: CODEOWNERS, a merge-gate script, a real env file or a key.
+hard_path() {
+  local base="${1##*/}"
+  case "$base" in
+    .env.example) return 1 ;;
+    .env | .env.* | *.env | codeowners | *.pem | *.key | *.p12 | *.pfx) return 0 ;;
+    board-merge-gate | board-check-diff | board-check-merge-approved | board-lib.sh) return 0 ;;
+  esac
+  return 1
+}
+
+# Prints the hard-stop reason for one added diff line ($1) of file $2, or nothing. Credential patterns are built from
+# parts so this file does not trip secret scanners.
+hard_line() {
+  local line="$1" file="$2" key="BEGIN" priv="PRIVATE KEY"
+  if grep -qiE 'drop[[:space:]]+(table|column)|truncate([[:space:]]+table)?[[:space:]]+[a-z_"`]' <<<"$line"; then
+    echo "destructive SQL"
+  elif grep -qE "AKIA[0-9A-Z]{16}|-----$key ([A-Z]+ )?$priv-----|gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{22,}|\
+xox[baprs]-[A-Za-z0-9-]{10,}|[a-z][a-z0-9+.-]*://[^/[:space:]:@]+:[^/[:space:]@]+@" <<<"$line"; then
+    echo "credential-shaped value"
+  elif [ "${file##*/}" = package.json ] && grep -qE '"(pre|post)?install"[[:space:]]*:' <<<"$line"; then
+    echo "new install lifecycle script"
+  fi
+}
+
 files="$(gh pr diff "$1" --repo "$2" --name-only)" || die "cannot read the files of PR $1"
+patch="$(gh pr diff "$1" --repo "$2")" || die "cannot read the diff of PR $1"
 # Globs are lower-cased once and kept in arrays, so they are never expanded against the current directory.
 IFS=', ' read -r -a cicd_globs <<<"$(tr '[:upper:]\n' '[:lower:] ' <<<"$CICD_GLOBS ${BOARD_EXTRA_CICD_PATHS:-}")"
 IFS=', ' read -r -a infra_globs <<<"$(tr '[:upper:]\n' '[:lower:] ' <<<"$INFRA_GLOBS ${BOARD_EXTRA_INFRA_PATHS:-}")"
 
-cicd=false infra=false flagged=()
+cicd=false infra=false hard=false flagged=() reasons=()
 while IFS= read -r path; do
   [ -n "$path" ] || continue
   # Compare in lower case so Dockerfile and dockerfile, or .GitHub, are treated alike.
   lower="$(tr '[:upper:]' '[:lower:]' <<<"$path")"
+  if hard_path "$lower"; then
+    hard=true flagged+=("$path") reasons+=("$path: protected file")
+    continue
+  fi
   if matches_any "$lower" "${cicd_globs[@]}"; then
     cicd=true flagged+=("$path")
   elif matches_any "$lower" "${infra_globs[@]}"; then
@@ -50,6 +84,28 @@ while IFS= read -r path; do
   fi
 done <<<"$files"
 
-printf '%s\n' "${flagged[@]+"${flagged[@]}"}" | jq -R -s -c --argjson cicd "$cicd" --argjson infra "$infra" \
-  'split("\n") | map(select(length > 0)) | {cicd: $cicd, infra: $infra, paths: .}'
-[ "$cicd" = false ] && [ "$infra" = false ]
+# Added lines only: the file is named by the "+++ b/<path>" header above them.
+file=""
+while IFS= read -r line; do
+  case "$line" in
+    "+++ /dev/null") file="" ;;
+    "+++ b/"*) file="${line#+++ b/}" file="${file%%$'\t'*}" ;;
+    "+++"*) ;;
+    "+"*)
+      [ -n "$file" ] || continue
+      reason="$(hard_line "${line:1}" "$file")"
+      if [ -n "$reason" ]; then
+        hard=true flagged+=("$file") reasons+=("$file: $reason")
+      fi
+      ;;
+  esac
+done <<<"$patch"
+
+# paths and reasons are de-duplicated; "|||" cannot occur in a path or a reason.
+jq -n -c --argjson cicd "$cicd" --argjson infra "$infra" --argjson hard "$hard" \
+  --arg paths "$(printf '%s|||' "${flagged[@]+"${flagged[@]}"}")" \
+  --arg reasons "$(printf '%s|||' "${reasons[@]+"${reasons[@]}"}")" \
+  '{cicd: $cicd, infra: $infra, hard: $hard,
+    paths: ($paths | split("|||") | map(select(length > 0)) | unique),
+    reasons: ($reasons | split("|||") | map(select(length > 0)) | unique)}'
+[ "$cicd" = false ] && [ "$infra" = false ] && [ "$hard" = false ]

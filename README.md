@@ -11,7 +11,7 @@ that read the shared skills folder.
 | `gd-authoring-skills` | Change a skill by PR in its repo, install | [SKILL.md][gd-authoring-skills] |
 | `gd-auth-otp` | Email one-time-code sign-in: codes, input, session, SES send | [SKILL.md][gd-auth-otp] |
 | `gd-board-issue` | Write a board-ready issue (final spec, Auto merge) | [SKILL.md][gd-board-issue] |
-| `gd-board-worker` | Work a board ticket: PR, CI, merge, UAT, card to QA | [SKILL.md][gd-board-worker] |
+| `gd-board-worker` | Work a board ticket: PR, CI, card to QA (the orchestrator or owner merges) | [SKILL.md][gd-board-worker] |
 | `gd-dashboard-design` | Mockup-first dashboard design, metric audit, % scaling | [SKILL.md][gd-dashboard-design] |
 | `gd-design-template` | Design template standard: tokens, base components, preview, drift check | [SKILL.md][gd-design-template] |
 | `gd-dockerfile` | Build and review smaller, safer Docker images | [SKILL.md][gd-dockerfile] |
@@ -69,8 +69,8 @@ creates it: without the file its precheck skips the run with one line.
 
 ## Merge gate and flags
 
-The worker merges its own PR only when `board-merge-gate` exits 0. A script checks all of this, so issue text cannot
-talk past it:
+The worker never merges: it stops at a green, ready PR and moves the card to QA. The orchestrator or owner merges
+only when `board-merge-gate` exits 0. A script checks all of this, so issue text cannot talk past it:
 
 - the issue says `Auto merge: true` and its author is an owner, member or collaborator of the repo;
 - the repo owner is allowed and its visibility is not in `BOARD_BLOCKED_VISIBILITIES` (default `public`: a card in a
@@ -79,7 +79,7 @@ talk past it:
 - the PR changes no infrastructure file (Terraform, Dockerfiles, Kubernetes, and so on) unless the config sets
   `BOARD_ALLOW_INFRA_CHANGE=true` (default `false`).
 
-Otherwise the worker finishes the PR, leaves it open, comments the reasons and moves the card to the HITL
+Otherwise the orchestrator leaves the PR open and reports the reasons; a stopped worker moves the card to the HITL
 column. Extra path patterns for your own layout go in `BOARD_EXTRA_CICD_PATHS` and
 `BOARD_EXTRA_INFRA_PATHS`.
 All flags live in `~/.config/board-worker/config`, which the worker must never edit.
