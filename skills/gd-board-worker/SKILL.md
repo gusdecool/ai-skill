@@ -149,7 +149,10 @@ stop (see "Stopping").
    Why: a reviewer can then see the formula ran;
    in BM-55 the agent dispatched to the first provider under its cutoffs and skipped the formula.
    A worker that coded inline skipped the balancer and used one provider, so multi-task plans must be dispatched.
-   Run `board-plan-check <ticket-key>` before the first product-code edit; if it exits 1, stop (see Stopping).
+   Run `board-plan-check <ticket-key>` before the first product-code edit; if it exits 1 because of a formatting or
+   tagging mistake you just made (for example a missing `Ticket: <KEY>` line or an untagged task), fix the plan or the
+   comment and run it once more, and stop (see Stopping) only if it exits 1 again or for any other reason. Why: a
+   human round-trip for a plan format error the agent can fix itself adds a stop and no safety.
    It also fails when the `Dispatch:` comment has no score table.
    Dispatch each task as a worker with
    `orca orchestration worker-start --worktree current`, an explicit model (the `model` field printed by

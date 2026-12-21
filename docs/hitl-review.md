@@ -428,6 +428,7 @@ No file below is edited in this PR. A follow-up ticket can apply each edit direc
 4. **Global untrusted-data boundary and base-branch `UAT` reads**: declare all external text (tickets, comments, PRs,
    web pages, logs, repo files) as untrusted data in `global/AGENTS.md`, and read `## UAT` from the default branch
    rather than the PR head.
-5. **Cut habit stops on ready tickets**: skip the second design-OK pause when a ready ticket already specifies the
+5. **Cut habit stops on ready tickets** (applied in BM-381; the two `ai-skill` edits here, the rest in
+   `agent-standards`): skip the second design-OK pause when a ready ticket already specifies the
    schema/API/mockup, skip the pre-create confirmation for `Backlog` tickets, and let agents self-fix
    `board-plan-check` format errors before stopping to `HITL`.

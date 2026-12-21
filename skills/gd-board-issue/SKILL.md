@@ -103,11 +103,13 @@ hand. The Epic row follows Jira's documented hierarchy; it was not run against p
    (the `Auto merge` checkbox)? Without it the PR stays open for you and the ticket moves to HITL." Tick it only when
    the user answers yes in this conversation; otherwise leave it unticked. Never decide it yourself. Why: the
    checkbox is the human approval that the merge gate checks.
-7. **Create.** Show the final text and get an OK, then run
+7. **Create.** Once the question round is answered and the draft passes `board-check-ready --file <draft>`, run, with
+   no extra confirmation round,
    `~/.agents/skills/gd-board-worker/scripts/board-ticket-cli create --summary <title> --component <owner/repo>
    --description-file <draft> --priority <priority>`. The component is the repo as `owner/repo`. It prints
-   `{"key","url"}`. The ticket starts in Backlog, never Todo. Only if the user said yes in step 6, then run
-   `board-ticket-cli automerge <key>`.
+   `{"key","url"}`; show the owner the URL and a short summary. The ticket starts in Backlog, never Todo. Why:
+   Backlog starts no worker, so creating at once saves a round-trip and risks nothing. Only if the user said yes in
+   step 6, then run `board-ticket-cli automerge <key>`.
    For each blocker named in step 2, run `board-ticket-cli link <key> blocked-by <blocker-key>`.
 8. **Status.** Leave it in Backlog. Move it to Todo (`board-set-status <key> Todo`) only if the user says to queue it
    now, or answers yes when you ask. Why: Todo starts the worker within 10 minutes, so it is the user's go signal.
