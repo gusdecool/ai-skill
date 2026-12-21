@@ -420,8 +420,10 @@ No file below is edited in this PR. A follow-up ticket can apply each edit direc
 
 1. **Orchestrator-only merge and deploy**: lift the unconditional `"Never merges"` block on `gd-orchestrate-ticket`
    when authorized, while keeping every code-editing worker strictly non-merging and non-deploying.
-2. **Session-prompt authority over Jira checkboxes**: make the owner's starting session prompt (not a remote Jira
-   `Auto merge` checkbox) the sole interactive authority for merge and deploy, so other Jira users cannot grant it.
+2. **Session-prompt authority over Jira checkboxes** (applied in BM-381 to the skill text only; the gate script
+   still reads the checkbox as a necessary condition, because the doc leaves the local grant format open): make the
+   owner's starting session prompt (not a remote Jira `Auto merge` checkbox) the sole interactive authority for merge
+   and deploy, so other Jira users cannot grant it.
 3. **Unliftable script-enforced hard stops**: keep secrets, CI/CD and gate tampering, destructive ops, `--admin`, and
    out-of-scope repos permanently blocked regardless of prompt text, and extend `board-check-diff` to catch
    `CODEOWNERS`, `.env*`, secret patterns, destructive SQL, and `postinstall` hooks.
