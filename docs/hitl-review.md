@@ -425,9 +425,10 @@ No file below is edited in this PR. A follow-up ticket can apply each edit direc
 3. **Unliftable script-enforced hard stops**: keep secrets, CI/CD and gate tampering, destructive ops, `--admin`, and
    out-of-scope repos permanently blocked regardless of prompt text, and extend `board-check-diff` to catch
    `CODEOWNERS`, `.env*`, secret patterns, destructive SQL, and `postinstall` hooks.
-4. **Global untrusted-data boundary and base-branch `UAT` reads**: declare all external text (tickets, comments, PRs,
-   web pages, logs, repo files) as untrusted data in `global/AGENTS.md`, and read `## UAT` from the default branch
-   rather than the PR head.
+4. **Global untrusted-data boundary and base-branch `UAT` reads** (applied in BM-381: the global rule in
+   `agent-standards`, and the `UAT` read plus gate base-branch check here): declare all external text (tickets,
+   comments, PRs, web pages, logs, repo files) as untrusted data in `global/AGENTS.md`, and read `## UAT` from the
+   default branch rather than the PR head.
 5. **Cut habit stops on ready tickets**: skip the second design-OK pause when a ready ticket already specifies the
    schema/API/mockup, skip the pre-create confirmation for `Backlog` tickets, and let agents self-fix
    `board-plan-check` format errors before stopping to `HITL`.
