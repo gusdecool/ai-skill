@@ -27,6 +27,9 @@ with the new finish time.
 - Repeat the clock time in every later status update and in the final report of that long task, and convert it again
   if the estimate slips.
 
+A plan of four or more tasks, or any dispatch of workers (`gd-load-balancer`), counts as over 20 minutes: give the
+total and one line per task or wave before the first dispatch, then start.
+
 ### Hard gate
 
 The estimate is the first thing you write, before the first tool call that edits files, installs or runs anything

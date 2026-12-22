@@ -69,6 +69,24 @@ Rules for how to work with git, pull requests, and the optional project board. T
   `gh pr merge --delete-branch`, which also tries to switch branches in the local checkout.
 - Link a PR to its issue with `Refs #N`, never `Closes` or `Fixes`, so a merge cannot close the issue.
 
+## Review link for new commits
+
+When you push new commits to a pull request the user is reviewing, give the review link, not a compare link:
+`https://github.com/<owner>/<repo>/pull/<n>/changes/<from-sha>..<to-sha>`.
+
+- Short SHAs (7 characters) are fine as long as GitHub opens the diff inside the pull request.
+- The from-sha is the commit of the user's latest submitted review (`gh api repos/<owner>/<repo>/pulls/<n>/reviews`);
+  the to-sha is the new head.
+- Push new commits and never force push, so the range stays valid.
+- Always give a full clickable URL for a pull request, issue, run or document, never only its number.
+
+## Secret-scan findings
+
+- A finding in a commit that is already pushed is never silenced with an ignore file or an allowlist entry.
+- Move the work, squashed, to a new branch cut from the protected branch, open a new PR, close the old one and delete
+  the old remote branch.
+- Never add an ignore or allowlist entry just to get CI green.
+
 ## Sync down (main into preview)
 
 When the user says "sync down" (merge a higher branch such as `main` into a lower one such as `preview`), try the
