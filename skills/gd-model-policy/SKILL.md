@@ -52,7 +52,7 @@ model. Why: an expensive session must not silently make every subagent expensive
 
 - Claude Code: use an `sdd-*` agent whose definition pins the required tier, or set `model` to `haiku` (Low) or
   `sonnet` (Mid). Use `sdd-implementer` for Low, `sdd-implementer-sonnet` for Mid and `sdd-task-reviewer` for Mid
-  reviews. `sdd-final-reviewer` requires High approval under the tier rules. Install the agents and hook with
+  reviews. `sdd-final-reviewer` is High: ask the user for approval each time; there is no standing approval. Install the agents and hook with
   `scripts/install-claude-adapter`. The hook refuses an unpinned dispatch and asks for approval for other model
   values or a fork. The built-in `web-fetch` agent (page reads only) passes without a pin unless you define your
   own `web-fetch` agent. Why: the hook prevents silent inheritance and gates expensive dispatches; `web-fetch` has no

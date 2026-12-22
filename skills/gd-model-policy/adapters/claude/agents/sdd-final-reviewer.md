@@ -1,6 +1,6 @@
 ---
 name: sdd-final-reviewer
-description: Final whole-branch review in a superpowers subagent-driven workflow, and reviews of security-sensitive or concurrency-heavy diffs. High tier (Opus). Do not dispatch unless the user says so.
+description: Final whole-branch review in a superpowers subagent-driven workflow, and reviews of security-sensitive or concurrency-heavy diffs. High tier (Opus). Ask the user for approval before every dispatch; no approval carries over.
 model: opus
 ---
 

@@ -75,7 +75,7 @@ models with the same list price can burn session quota at very different rates.
 | opencodeGo | opencode | DeepSeek, Kimi |
 
 The middle column is the id Orca takes in `--agent`, not always the CLI name. Antigravity's CLI is `agy`, but Orca's id
-is `antigravity`; `--agent agy` fails with `agent_unconfigured`. Why: BM-27's first worker launch failed that way.
+is `antigravity`; `--agent agy` fails with `agent_unconfigured`. Why: a first worker launch failed that way.
 
 `antigravity3p` is a virtual quota provider for Antigravity's separate "Claude and GPT models" bucket (`3p-5h` and
 `3p-weekly`). It runs the same Claude models (Sonnet 5.5 for Mid, Opus 5.5 for High), but usage is billed against the
@@ -105,7 +105,7 @@ apply to it.
 | Kimi | K3.1-pro | `opencode-go/kimi-k3.1-pro` |
 | Kimi | K3 | `opencode-go/kimi-k3` |
 
-The id to pass as `--model` to an agent CLI. Never pass the display name from the tier table. Why: in BM-56 a worker
+The id to pass as `--model` to an agent CLI. Never pass the display name from the tier table. Why: in one run a worker
 was started with `--model Sol`, Codex answered "The 'Sol' model is not supported when using Codex with a ChatGPT
 account", and the dispatch was wrongly moved to another provider. The real id is `gpt-6.2-sol`.
 
@@ -123,7 +123,7 @@ suggests. Gemini has no Ultra model.
 - Read the id from the CLI's own model list, not from memory: `agy models`, `opencode models`, and for Codex the
   `slug` field of `~/.codex/models_cache.json` (take entries with `visibility: list`). When the table is stale (a
   newer version is listed, or a launch is refused), use the CLI's list and update this table by pull request. Why: the
-  CLIs change ids faster than this file, and BM-56 showed what a wrong id costs.
+  CLIs change ids faster than this file, and a past run showed what a wrong id costs.
 - A Claude id in this table is an id Claude Code accepts; check with `claude --help` if a launch is refused. Why: the
   Claude CLI has no model list command.
 

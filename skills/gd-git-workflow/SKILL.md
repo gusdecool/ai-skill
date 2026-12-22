@@ -26,7 +26,7 @@ Rules for how to work with git, pull requests, and the optional project board. T
   Run it from the parent worktree, or pass `--parent-worktree id:<repoId>::<path>`: `--parent-worktree active` follows
   the shell's current directory, so from any other directory it records no parent and still succeeds. Right after
   creating, run `orca worktree ps --json` and check the new row has a `parent`; if it is empty, run
-  `orca worktree set --worktree <id> --parent-worktree <parent id>`. Why: in BM-18 an agent made one worktree with plain
+  `orca worktree set --worktree <id> --parent-worktree <parent id>`. Why: an agent made one worktree with plain
   git, then created an Orca one from the wrong directory, and the owner saw 1 child in Orca instead of 3.
 - Never delete, or ask the user to delete, a worktree that holds uncommitted work. Commit it or list what is
   uncommitted first.
@@ -175,7 +175,7 @@ still in progress. The scripts live in `~/.agents/skills/gd-board-worker/scripts
   `~/.agents/skills/gd-board-worker/scripts/board-set-status <KEY> In progress`. Why: an open ticket left in another
   status hides that work is running; git-cleanup keys on Done, so the status must reflect reality.
 - When you have confirmed the task is finished (the repo's tests and lint pass and the PR state is verified), move the
-  ticket to Done: `~/.agents/skills/gd-board-worker/scripts/board-set-status <KEY> Done`. Why: in BM-311 the worktree
+  ticket to Done: `~/.agents/skills/gd-board-worker/scripts/board-set-status <KEY> Done`. Why: once the worktree
   was deleted after its PR merged while the ticket was still open; Done is now the only signal that the work is over
   and the worktree may go.
 
