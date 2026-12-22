@@ -28,6 +28,7 @@ cat >"$FIXTURES/models.md" <<'TABLE'
 | Provider | Low | Mid | High | Ultra |
 |---|---|---|---|---|
 | Claude | Haiku 5.5 | Sonnet 5.5 | Opus 5.5 | Fable 5.2 |
+| Claude (via Antigravity) | none | Sonnet 5.5 | Opus 5.5 | none |
 | Codex | Luna, Terra | Sol | none | Astra |
 | Gemini | 3.5 Flash-Lite, 3.6 Flash | 3.8 Flash | none | none |
 | DeepSeek | V4.1 Flash | V4 Pro | none | none |
@@ -40,6 +41,7 @@ cat >"$FIXTURES/models.md" <<'TABLE'
 | claude | claude | Claude |
 | codex | codex | Codex |
 | antigravity | antigravity | Gemini |
+| antigravity3p | antigravity | Claude (via Antigravity) |
 | opencodeGo | opencode | DeepSeek, Kimi |
 
 ## Launch IDs
@@ -50,6 +52,8 @@ cat >"$FIXTURES/models.md" <<'TABLE'
 | Claude | Sonnet 5.5 | `claude-sonnet-5-5` |
 | Claude | Opus 5.5 | `claude-opus-5-5` |
 | Claude | Fable 5.2 | `claude-fable-5-2` |
+| Claude (via Antigravity) | Sonnet 5.5 | `claude-sonnet-5-5` |
+| Claude (via Antigravity) | Opus 5.5 | `claude-opus-5-5` |
 | Codex | Luna | `gpt-6-luna` |
 | Codex | Terra | `gpt-6.1-terra` |
 | Codex | Sol | `gpt-6.1-sol` |
@@ -157,7 +161,7 @@ assert_eq "missing table error explains the failure" true \
   "$(test -s "$FIXTURES/stderr" && echo true || echo false)"
 
 TABLE="$REPO/skills/gd-model-policy/models.md"
-for provider in claude codex antigravity opencodeGo; do
+for provider in claude codex antigravity antigravity3p opencodeGo; do
   run --provider "$provider" --tier Mid
   assert_eq "real table resolves $provider Mid" 0 "$CODE"
   assert_eq "real table gives $provider a launch id" true \
@@ -175,6 +179,20 @@ for pair in 'Low gemini-4-hydrogen-low' 'Mid gemini-4-neon-medium' 'High gemini-
   run --provider antigravity --tier "${pair% *}" --allow-high
   assert_eq "shipped table: antigravity ${pair% *}" "0 ${pair#* }" "$CODE $(jq -r .launchId <<<"$OUT")"
 done
+
+# antigravity3p resolves Claude launch ids with agent=antigravity for Mid and approved High only.
+run --provider antigravity3p --tier Mid
+assert_eq "shipped table: antigravity3p Mid" "0 antigravity claude-sonnet-5-5" \
+  "$CODE $(jq -r '.agent + " " + .launchId' <<<"$OUT")"
+run --provider antigravity3p --tier High
+assert_eq "shipped table: antigravity3p High needs approval" 3 "$CODE"
+run --provider antigravity3p --tier High --allow-high
+assert_eq "shipped table: antigravity3p High" "0 antigravity claude-opus-5-5" \
+  "$CODE $(jq -r '.agent + " " + .launchId' <<<"$OUT")"
+run --provider antigravity3p --tier Low
+assert_eq "shipped table: antigravity3p Low unavailable" 1 "$CODE"
+run --provider antigravity3p --tier Ultra --allow-high
+assert_eq "shipped table: antigravity3p Ultra unavailable" 1 "$CODE"
 
 [ "$FAILS" -eq 0 ] && echo "All model policy tests passed"
 exit "$FAILS"

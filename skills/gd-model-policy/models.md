@@ -11,6 +11,7 @@ models with no launch id.
 | Provider | Low | Mid | High | Ultra |
 |---|---|---|---|---|
 | Claude | Haiku 5.5 | Sonnet 5.5 | Opus 5.5 | Fable 5.2, Mythos 5.2 |
+| Claude (via Antigravity) | none | Sonnet 5.5 | Opus 5.5 | none |
 | Codex | Luna | Terra | Sol | Astra |
 | Gemini | Hydrogen, 4 Live (proposed), 3.8 Flash (proposed), 3.6 Flash (proposed), 3.5 Flash-Lite (proposed) | Neon | Carbon, 4 Argon (proposed) | none |
 | DeepSeek | V4.1 Flash | V4 Pro | none | none |
@@ -70,10 +71,16 @@ models with the same list price can burn session quota at very different rates.
 | claude | claude | Claude |
 | codex | codex | Codex |
 | antigravity | antigravity | Gemini |
+| antigravity3p | antigravity | Claude (via Antigravity) |
 | opencodeGo | opencode | DeepSeek, Kimi |
 
 The middle column is the id Orca takes in `--agent`, not always the CLI name. Antigravity's CLI is `agy`, but Orca's id
 is `antigravity`; `--agent agy` fails with `agent_unconfigured`. Why: BM-27's first worker launch failed that way.
+
+`antigravity3p` is a virtual quota provider for Antigravity's separate "Claude and GPT models" bucket (`3p-5h` and
+`3p-weekly`). It runs the same Claude models (Sonnet 5.5 for Mid, Opus 5.5 for High), but usage is billed against the
+Antigravity 3p bucket rather than the reserved Claude subscription, so the 50% reserved cutoff for `claude` does not
+apply to it.
 
 ## Launch IDs
 
@@ -84,6 +91,8 @@ is `antigravity`; `--agent agy` fails with `agent_unconfigured`. Why: BM-27's fi
 | Claude | Opus 5.5 | `claude-opus-5-5` |
 | Claude | Fable 5.2 | `claude-fable-5-2` |
 | Claude | Mythos 5.2 | none |
+| Claude (via Antigravity) | Sonnet 5.5 | `claude-sonnet-5-5` |
+| Claude (via Antigravity) | Opus 5.5 | `claude-opus-5-5` |
 | Codex | Luna | `gpt-6-luna` |
 | Codex | Terra | `gpt-6.1-terra` |
 | Codex | Sol | `gpt-6.2-sol` |

@@ -45,6 +45,7 @@ cat >"$STUB_DIR/models.md" <<'TABLE'
 | Provider | Low | Mid | High | Ultra |
 |---|---|---|---|---|
 | Claude | Haiku 5.5 | Sonnet 5.5 | Opus 5.5 | Fable 5.2 |
+| Claude (via Antigravity) | none | Sonnet 5.5 | Opus 5.5 | none |
 | Codex | Luna, Terra | Sol | none | Astra |
 | Gemini | 3.5 Flash-Lite, 3.6 Flash | 3.8 Flash | none | none |
 | DeepSeek | V4.1 Flash | V4 Pro | none | none |
@@ -57,6 +58,7 @@ cat >"$STUB_DIR/models.md" <<'TABLE'
 | claude | claude | Claude |
 | codex | codex | Codex |
 | antigravity | antigravity | Gemini |
+| antigravity3p | antigravity | Claude (via Antigravity) |
 | opencodeGo | opencode | DeepSeek, Kimi |
 
 ## Launch IDs
@@ -67,6 +69,8 @@ cat >"$STUB_DIR/models.md" <<'TABLE'
 | Claude | Sonnet 5.5 | `claude-sonnet-5-5` |
 | Claude | Opus 5.5 | `claude-opus-5-5` |
 | Claude | Fable 5.2 | `claude-fable-5-2` |
+| Claude (via Antigravity) | Sonnet 5.5 | `claude-sonnet-5-5` |
+| Claude (via Antigravity) | Opus 5.5 | `claude-opus-5-5` |
 | Codex | Luna | `gpt-6-luna` |
 | Codex | Terra | `gpt-6.1-terra` |
 | Codex | Sol | `gpt-6.1-sol` |
@@ -99,7 +103,9 @@ assert_eq "opencodeGo is eligible but scores below codex" "true" \
 assert_eq "the score is the weekly urgency, not the higher session urgency" "true" \
   "$(jq '[.providers[] | select(.provider == "antigravity")][0] | .score == .windows[1].urgency
     and .windows[0].urgency > .windows[1].urgency' <<<"$OUT")"
-assert_eq "the table has a row per provider" "6" "$(jq -r .table <<<"$OUT" | wc -l | tr -d ' ')"
+assert_eq "the table has a row per provider" "7" "$(jq -r .table <<<"$OUT" | wc -l | tr -d ' ')"
+assert_eq "missing 3p bucket on old Orca is skipped" "no 3p bucket" \
+  "$(jq -r '.providers[] | select(.provider == "antigravity3p") | .reason' <<<"$OUT")"
 assert_eq "the table marks the chosen row" "1" "$(jq -r .table <<<"$OUT" | grep -c '| chosen |')"
 
 run "$STUB_DIR/bm55.json" --reserved none
@@ -263,6 +269,95 @@ for bad in '{not json' '{"workers":[{"provider":"opencode","cutoff":0.5}]}' \
 done
 run "$STUB_DIR/bm55.json" --reserved claude --config "$STUB_DIR/missing.json"
 assert_eq "an explicit missing config path exits 2" "2" "$CODE"
+
+# Antigravity 3p ("Claude and GPT models") bucket tests.
+# Prints one bucket object. Args: id, usedPercent, windowMinutes, minutesLeft (or "null" for resetsAt null).
+bucket() {
+  local reset="null"
+  [ "$4" = "null" ] || reset="$((NOW + $4 * MIN))"
+  echo "{\"id\":\"$1\",\"usedPercent\":$2,\"windowMinutes\":$3,\"resetsAt\":$reset}"
+}
+
+# Gemini 99% + 3p 0% (resetsAt null) -> picks antigravity3p for Mid with agent=antigravity, model=claude-sonnet-5-5.
+cat >"$STUB_DIR/agy3p.json" <<JSON
+{"result":{"rateLimits":{
+  "claude":{"status":"ok","session":$(win 20 300 120),"weekly":$(win 79 10080 6000)},
+  "codex":{"status":"ok","session":$(win 95 300 90),"weekly":$(win 58 10080 2040)},
+  "antigravity":{"status":"ok","session":$(win 32 300 100),"weekly":$(win 99 10080 6000),
+    "buckets":[$(bucket gemini-weekly 99 10080 6000),$(bucket gemini-5h 32 300 100),
+      $(bucket 3p-weekly 0 10080 null),$(bucket 3p-5h 0 300 null)]},
+  "opencodeGo":{"status":"ok","session":$(win 95 300 240),"weekly":$(win 0 10080 9600),
+    "monthly":$(win 0 43200 14700)}}}}
+JSON
+run "$STUB_DIR/agy3p.json" --reserved claude --tier Mid
+assert_eq "Gemini 99% + 3p 0% picks antigravity3p for Mid" \
+  "0 antigravity3p antigravity claude-sonnet-5-5 100 1" \
+  "$CODE $(jq -r '[.chosen, .agent, .model] | join(" ")' <<<"$OUT") \
+$(jq -r '[.providers[] | select(.provider == "antigravity3p")][0] | "\(.score) \(.windows[1].timeLeftFraction)"' \
+<<<"$OUT")"
+assert_eq "Gemini 99% is skipped while 3p is chosen" "weekly 99 >= 90" "$(reason antigravity)"
+
+# Both Gemini and 3p ok -> higher weekly urgency score wins.
+cat >"$STUB_DIR/agy-both.json" <<JSON
+{"result":{"rateLimits":{
+  "claude":{"status":"ok","session":$(win 20 300 120),"weekly":$(win 79 10080 6000)},
+  "antigravity":{"status":"ok","session":$(win 5 300 100),"weekly":$(win 10 10080 5040),
+    "buckets":[$(bucket gemini-weekly 10 10080 5040),$(bucket gemini-5h 5 300 100),
+      $(bucket 3p-weekly 20 10080 2520),$(bucket 3p-5h 10 300 150)]}}}}
+JSON
+run "$STUB_DIR/agy-both.json" --reserved claude --tier Mid
+# Gemini: 90 / 0.5 = 180; 3p: 80 / 0.25 = 320 -> antigravity3p wins.
+assert_eq "both ok: higher score wins (antigravity3p 320 > antigravity 180)" "0 antigravity3p" \
+  "$CODE $(jq -r .chosen <<<"$OUT")"
+
+jq '.result.rateLimits.antigravity.buckets = [
+    {"id":"gemini-weekly","usedPercent":10,"windowMinutes":10080,"resetsAt":'"$((NOW + 5040 * MIN))"'},
+    {"id":"gemini-5h","usedPercent":5,"windowMinutes":300,"resetsAt":'"$((NOW + 100 * MIN))"'},
+    {"id":"3p-weekly","usedPercent":50,"windowMinutes":10080,"resetsAt":'"$((NOW + 9000 * MIN))"'},
+    {"id":"3p-5h","usedPercent":10,"windowMinutes":300,"resetsAt":'"$((NOW + 150 * MIN))"'}]' \
+  "$STUB_DIR/agy-both.json" >"$STUB_DIR/agy-gemini-wins.json"
+run "$STUB_DIR/agy-gemini-wins.json" --reserved claude --tier Mid
+assert_eq "both ok: higher score wins (antigravity 180 > antigravity3p)" "0 antigravity" \
+  "$CODE $(jq -r .chosen <<<"$OUT")"
+
+# 3p buckets missing (buckets array only has gemini) -> antigravity3p skipped, run succeeds.
+jq '.result.rateLimits.antigravity.buckets |= map(select(.id | startswith("gemini")))' \
+  "$STUB_DIR/agy-both.json" >"$STUB_DIR/agy-no3p.json"
+run "$STUB_DIR/agy-no3p.json" --reserved claude --tier Mid
+assert_eq "3p buckets missing is skipped and Gemini still wins" "0 antigravity no 3p bucket" \
+  "$CODE $(jq -r .chosen <<<"$OUT") $(reason antigravity3p)"
+
+# Low tier skips antigravity3p; approved High picks claude-opus-5-5; Ultra skips antigravity3p.
+run "$STUB_DIR/agy3p.json" --reserved claude --tier Low
+assert_eq "Low tier skips antigravity3p" "no Low model" "$(reason antigravity3p)"
+run "$STUB_DIR/agy3p.json" --reserved claude --tier High --allow-high
+assert_eq "approved High picks antigravity3p with claude-opus-5-5" "0 antigravity3p antigravity claude-opus-5-5" \
+  "$CODE $(jq -r '[.chosen, .agent, .model] | join(" ")' <<<"$OUT")"
+run "$STUB_DIR/agy3p.json" --reserved claude --tier Ultra --allow-high
+assert_eq "Ultra tier skips antigravity3p" "no Ultra model" "$(reason antigravity3p)"
+
+# --bump antigravity3p adds 5 points to both 3p-5h (session) and 3p-weekly (weekly).
+run "$STUB_DIR/agy3p.json" --reserved claude --bump antigravity3p --bump antigravity3p
+assert_eq "two bumps move antigravity3p session and weekly to 10" "10 10" \
+  "$(jq -r '[.providers[] | select(.provider == "antigravity3p")][0] |
+    "\(.windows[0].usedPercent) \(.windows[1].usedPercent)"' <<<"$OUT")"
+
+# --exclude and --reserved accept antigravity3p.
+run "$STUB_DIR/agy3p.json" --reserved claude --exclude antigravity3p
+assert_eq "--exclude antigravity3p skips it" "excluded" "$(reason antigravity3p)"
+run "$STUB_DIR/agy-gemini-wins.json" --reserved antigravity3p
+assert_eq "--reserved antigravity3p applies 50% reserved cutoff" "weekly 50 >= 50 (reserved)" \
+  "$(reason antigravity3p)"
+
+# Config cutoff for antigravity3p and 3p-5h session gating.
+cfg '{"workers":[{"provider":"antigravity3p","cutoff":0.15}]}'
+run "$STUB_DIR/agy-both.json" --reserved claude --config "$STUB_DIR/cfg.json"
+assert_eq "config cutoff 0.15 skips antigravity3p at weekly 20" "weekly 20 >= 15 (config)" \
+  "$(reason antigravity3p)"
+jq '.result.rateLimits.antigravity.buckets |= map(if .id == "3p-5h" then .usedPercent = 90 else . end)' \
+  "$STUB_DIR/agy3p.json" >"$STUB_DIR/agy3p-5h90.json"
+run "$STUB_DIR/agy3p-5h90.json" --reserved claude --tier Mid
+assert_eq "3p-5h at 90 gates antigravity3p" "session 90 >= 90" "$(reason antigravity3p)"
 
 [ "$FAILS" -eq 0 ] && echo "Load balancer tests passed"
 exit "$FAILS"

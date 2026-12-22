@@ -26,8 +26,8 @@ while [ $# -gt 0 ]; do
   esac
 done
 case "$provider" in
-  claude | codex | antigravity | opencodeGo) ;;
-  *) die "--provider is required: claude, codex, antigravity or opencodeGo" ;;
+  claude | codex | antigravity | antigravity3p | opencodeGo) ;;
+  *) die "--provider is required: claude, codex, antigravity, antigravity3p or opencodeGo" ;;
 esac
 case "$tier" in
   Low | Mid | High | Ultra) ;;

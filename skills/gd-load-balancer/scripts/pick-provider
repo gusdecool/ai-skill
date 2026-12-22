@@ -5,7 +5,7 @@
 #   --tier         resolve worker models before scoring; ignored with --orchestrator.
 #   --allow-high   permit High or Ultra after the user approves that tier.
 #   --reserved     the provider the caller runs on; it gets the 50 cutoff in every window (use `none`
-#                  when the caller is not one of the four providers).
+#                  when the caller is not one of the five providers).
 #   --bump         adds 5 points to that provider's session and weekly usedPercent (repeat once per task already
 #                  picked in this batch), so parallel tasks spread out.
 #   --exclude      comma separated providers to leave out (for example those with no model in the asked tier).
@@ -23,7 +23,7 @@
 # remaining = 100 - usedPercent, timeLeftFraction = (resetsAt - now) / (windowMinutes * 60000) with a floor of 0.05,
 # urgency = remaining / timeLeftFraction; score = the weekly window's urgency only (session and monthly only gate
 # eligibility); highest score wins; scores within 5 percent tie and go to the reserved provider, then to the listed
-# order. Providers: claude, codex, antigravity, opencodeGo.
+# order. Providers: claude, codex, antigravity, antigravity3p, opencodeGo.
 # Env: MODELS_FILE overrides the model table; RESOLVE_MODEL overrides the model-policy resolver.
 # Env: ORCA_BIN (default: orca from PATH, else ORCA_FALLBACK_BIN), NOW_MS (clock in ms, for tests).
 set -euo pipefail
@@ -60,10 +60,11 @@ while [ $# -gt 0 ]; do
   shift
 done
 case "$reserved" in
-  claude | codex | antigravity | opencodeGo | none) ;;
-  *) die "--reserved is required: claude, codex, antigravity, opencodeGo or none" ;;
+  claude | codex | antigravity | antigravity3p | opencodeGo | none) ;;
+  *) die "--reserved is required: claude, codex, antigravity, antigravity3p, opencodeGo or none" ;;
 esac
-jq -e 'all(.[]; IN("claude", "codex", "antigravity", "opencodeGo"))' <<<"$bumps" >/dev/null || die "bad --bump provider"
+jq -e 'all(.[]; IN("claude", "codex", "antigravity", "antigravity3p", "opencodeGo"))' <<<"$bumps" >/dev/null \
+  || die "bad --bump provider"
 
 # Prints the validated config as {cutoffs: {provider: percent}, warnings: [...]}; exits 2 on a bad config. The main
 # cutoff applies to whichever provider is passed as --reserved (when not "none").
@@ -80,7 +81,8 @@ load_config() {
   jq -c --arg res "$reserved" '
     def pct: (. * 10000 | round) / 100;
     def check_provider:
-      if IN("claude", "codex", "antigravity", "opencodeGo") then . else error("unknown provider " + tojson) end;
+      if IN("claude", "codex", "antigravity", "antigravity3p", "opencodeGo") then .
+      else error("unknown provider " + tojson) end;
     def check_cutoff:
       if type == "number" and . >= 0 and . <= 1 then . else error("cutoff must be 0 to 1, got " + tojson) end;
     (.workers // []) as $workers
@@ -102,7 +104,7 @@ if [ -n "$tier" ] && [ "$orchestrator" = false ]; then
   resolver="${RESOLVE_MODEL:-$(dirname "${BASH_SOURCE[0]}")/../../gd-model-policy/scripts/resolve-model}"
   resolve_args=(--tier "$tier")
   if [ "$allow_high" = true ]; then resolve_args+=(--allow-high); fi
-  for provider in claude codex antigravity opencodeGo; do
+  for provider in claude codex antigravity antigravity3p opencodeGo; do
     status=0
     resolved="$(bash "$resolver" --provider "$provider" "${resolve_args[@]}")" || status=$?
     case "$status" in
@@ -144,6 +146,15 @@ result="$(jq -c --argjson now "$now_ms" --argjson orch "$orchestrator" --argjson
        resetsAt: $w.resetsAt};
   ($exclude | split(",")) as $excluded
   | [.result.rateLimits | to_entries[] | select(.key | IN("claude", "codex", "antigravity", "opencodeGo"))
+     | if .key == "antigravity" then
+         .,
+         {key: "antigravity3p",
+          value: {
+            status: .value.status,
+            session: ([.value.buckets[]? | select(.id == "3p-5h")][0] // null),
+            weekly: ([.value.buckets[]? | select(.id == "3p-weekly")][0] // null)
+          }}
+       else . end
      | .key as $p | .value as $v
      | [("session", "weekly", "monthly") as $n | select($v[$n] != null) | window($p; $n; $v[$n])] as $ws
      | ($ws | map(select(.over))) as $blocked
@@ -157,7 +168,8 @@ result="$(jq -c --argjson now "$now_ms" --argjson orch "$orchestrator" --argjson
                  elif ($excluded | index($p)) != null then "excluded"
                  elif $missing[$p] != null then $missing[$p]
                  elif $v.status != "ok" then "status " + ($v.status // "missing")
-                 elif ($ws | length) == 0 then "no quota windows"
+                 elif ($ws | length) == 0 then
+                   (if $p == "antigravity3p" then "no 3p bucket" else "no quota windows" end)
                  elif $weekly == null then "no weekly window"
                  elif ($blocked | length) > 0 then
                    ($blocked | map(.window + " " + (.usedPercent | tostring) + " >= " + (.cutoff | tostring))

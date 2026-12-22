@@ -54,7 +54,10 @@ test("findMissing does not confuse Flash with Flash-Lite", () => {
 
 test("parseTable round-trips the real skills/gd-model-policy/models.md and ignores the API ID table", () => {
   const parsed: Map<string, Map<string, string[]>> = parseTable(readFileSync(MODELS_PATH, "utf8"));
-  assert.deepEqual([...parsed.keys()], ["Claude", "Codex", "Gemini", "DeepSeek", "Kimi"]);
+  assert.deepEqual(
+    [...parsed.keys()],
+    ["Claude", "Claude (via Antigravity)", "Codex", "Gemini", "DeepSeek", "Kimi"],
+  );
   assert.deepEqual(parsed.get("Claude")?.get("Ultra"), ["Fable 5.2", "Mythos 5.2"]);
   assert.deepEqual(parsed.get("Codex")?.get("Ultra"), ["Astra"]);
   assert.deepEqual(parsed.get("Kimi")?.get("Mid"), ["K3.1-pro"]);
