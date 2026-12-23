@@ -11,7 +11,9 @@
 # A model missing here is reported as unpriced and counts 0 toward the cost.
 claude-fable-5-2	8.00	40.00	0.20	10.00	claude:fable-5.2
 claude-opus-5-5	4.00	20.00	0.20	5.00	claude:opus-5.5
+claude-opus-5-6	4.00	20.00	0.20	5.00	claude:opus-5.6
 claude-sonnet-5-5	2.00	10.00	0.10	2.50	claude:sonnet-5.5
+claude-sonnet-5-6	2.00	10.00	0.10	2.50	claude:sonnet-5.6
 claude-haiku-5-5	0.10	0.50	0.005	0.125	claude:haiku-5.5
 gpt-6-luna	0.10	0.50	0.01	0.125	codex:gpt-6-luna
 gpt-6.1-terra	1.00	5.00	0.05	1.25	codex:gpt-6.1-terra

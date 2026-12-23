@@ -10,7 +10,7 @@ models with no launch id.
 
 | Provider | Low | Mid | High | Ultra |
 |---|---|---|---|---|
-| Claude | Haiku 5.5 | Sonnet 5.5 | Opus 5.5 | Fable 5.2, Mythos 5.2 |
+| Claude | Haiku 5.5 | Sonnet 5.6 | Opus 5.6 | Fable 5.2, Mythos 5.2 |
 | Claude (via Antigravity) | none | Sonnet 5.5 | Opus 5.5 | none |
 | Codex | Luna | Terra | Sol | Astra |
 | Gemini | Hydrogen, 4 Live (proposed), 3.8 Flash (proposed), 3.6 Flash (proposed), 3.5 Flash-Lite (proposed) | Neon | Carbon, 4 Argon (proposed) | none |
@@ -19,10 +19,10 @@ models with no launch id.
 
 ## Tier definitions
 
-Mid is anchored on Claude Sonnet 5.5. A tier is the owner's judgment of capability and cost; price is the guide.
+Mid is anchored on Claude Sonnet 5.6. A tier is the owner's judgment of capability and cost; price is the guide.
 Why: price alone misranks cheap models that do Sonnet-class work.
 
-| Tier | Price guide (output price, relative to Sonnet 5.5) | Meaning |
+| Tier | Price guide (output price, relative to Sonnet 5.6) | Meaning |
 |---|---|---|
 | Low | up to 0.5x | easy or mechanical coding |
 | Mid | 0.5x to 1.5x | default: planning, review, hard implementation |
@@ -32,17 +32,17 @@ Why: price alone misranks cheap models that do Sonnet-class work.
 Judgment overrides price. DeepSeek V4 Pro costs less than 0.5x but is Mid because the owner rates it as
 Sonnet-class for the work. DeepSeek V4.1 Flash is Low.
 
-## Token pricing and ratio vs Sonnet 5.5
+## Token pricing and ratio vs Sonnet 5.6
 
-Standard API list prices in USD per 1M tokens, checked 2026-12-01. Ratio is output price divided by Claude Sonnet 5.5
+Standard API list prices in USD per 1M tokens, checked 2026-12-01. Ratio is output price divided by Claude Sonnet 5.6
 ($10.00/1M). Subscription plans (Claude, Codex, Google AI Pro) have separate 5-hour session and weekly caps, so two
 models with the same list price can burn session quota at very different rates.
 
-| Provider | Model | Tier | Input | Output | Cache read | vs Sonnet 5.5 | Notes |
+| Provider | Model | Tier | Input | Output | Cache read | vs Sonnet 5.6 | Notes |
 |---|---|---|---:|---:|---:|---:|---|
 | Claude | Haiku 5.5 | Low | $0.10 | $0.50 | $0.005 | 0.05x | Cache write $0.125 |
-| Claude | Sonnet 5.5 | Mid | $2.00 | $10.00 | $0.10 | 1.00x | Baseline anchor; cache write $2.50 |
-| Claude | Opus 5.5 | High | $4.00 | $20.00 | $0.20 | 2.00x | Cache write $5.00 |
+| Claude | Sonnet 5.6 | Mid | $2.00 | $10.00 | $0.10 | 1.00x | Baseline anchor; cache write $2.50 |
+| Claude | Opus 5.6 | High | $4.00 | $20.00 | $0.20 | 2.00x | Cache write $5.00 |
 | Claude | Fable 5.2 | Ultra | $8.00 | $40.00 | $0.20 | 4.00x | Cache write $10.00 |
 | Codex | Luna | Low | $0.10 | $0.50 | $0.01 | 0.05x | Short context (<=272K) |
 | Codex | Terra | Mid | $1.00 | $5.00 | $0.05 | 0.50x | Half of Sol; Mid by session-quota judgment |
@@ -57,7 +57,7 @@ models with the same list price can burn session quota at very different rates.
 | Kimi | K3 | High | $3.00 | $15.00 | $0.30 | 1.50x | Previous gen |
 
 - Codex Sol is High and Terra is Mid by owner judgment: even though Sol's list token price ($2 in / $10 out) matches
-  Sonnet 5.5, Codex's 5-hour session cap is much tighter (~$4-5 API-equivalent), so one multi-file task burns nearly
+  Sonnet 5.6, Codex's 5-hour session cap is much tighter (~$4-5 API-equivalent), so one multi-file task burns nearly
   the whole 5-hour window; Terra ($1 in / $5 out, 0.50x) doubles the work per session.
 - Codex reasoning tokens and Gemini thinking tokens are billed as output tokens.
 - OpenAI long context (>272K input in one request) carries an uplift (2x input/cache, 1.5x output).
@@ -78,7 +78,7 @@ The middle column is the id Orca takes in `--agent`, not always the CLI name. An
 is `antigravity`; `--agent agy` fails with `agent_unconfigured`. Why: a first worker launch failed that way.
 
 `antigravity3p` is a virtual quota provider for Antigravity's separate "Claude and GPT models" bucket (`3p-5h` and
-`3p-weekly`). It runs the same Claude models (Sonnet 5.5 for Mid, Opus 5.5 for High), but usage is billed against the
+`3p-weekly`). It runs Claude models (Sonnet 5.5 for Mid, Opus 5.5 for High; 5.6 is not confirmed there), but usage is billed against the
 Antigravity 3p bucket rather than the reserved Claude subscription, so the 50% reserved cutoff for `claude` does not
 apply to it.
 
@@ -87,8 +87,8 @@ apply to it.
 | Provider | Model | Launch id |
 |---|---|---|
 | Claude | Haiku 5.5 | `claude-haiku-5-5` |
-| Claude | Sonnet 5.5 | `claude-sonnet-5-5` |
-| Claude | Opus 5.5 | `claude-opus-5-5` |
+| Claude | Sonnet 5.6 | `claude-sonnet-5-6` |
+| Claude | Opus 5.6 | `claude-opus-5-6` |
 | Claude | Fable 5.2 | `claude-fable-5-2` |
 | Claude | Mythos 5.2 | none |
 | Claude (via Antigravity) | Sonnet 5.5 | `claude-sonnet-5-5` |
