@@ -12,6 +12,7 @@ that read the shared skills folder.
 | `gd-auth-otp` | Email one-time-code sign-in: codes, input, session, SES send | [SKILL.md][gd-auth-otp] |
 | `gd-board-issue` | Write a board-ready issue (final spec, Auto merge) | [SKILL.md][gd-board-issue] |
 | `gd-board-worker` | Work a board ticket: PR, CI, card to QA (the orchestrator or owner merges) | [SKILL.md][gd-board-worker] |
+| `gd-clarifying-questions` | One round of clarifying questions, as choices | [SKILL.md][gd-clarifying-questions] |
 | `gd-dashboard-design` | Mockup-first dashboard design, metric audit, % scaling | [SKILL.md][gd-dashboard-design] |
 | `gd-design-template` | Design template standard: tokens, base components, preview, drift check | [SKILL.md][gd-design-template] |
 | `gd-dockerfile` | Build and review smaller, safer Docker images | [SKILL.md][gd-dockerfile] |
@@ -24,7 +25,10 @@ that read the shared skills folder.
 | `gd-model-policy` | Model tier per phase of agent work | [SKILL.md][gd-model-policy] |
 | `gd-mysql-branch` | MySQL branching: one database per git branch | [SKILL.md][gd-mysql-branch] |
 | `gd-project-standards` | Sync stack rules into repo AGENTS.md | [SKILL.md][gd-project-standards] |
+| `gd-release-verification` | Done means usable: live check, health version, UI proof artifact | [SKILL.md][gd-release-verification] |
 | `gd-rest-api-design` | REST URL, contract, error rules; design first | [SKILL.md][gd-rest-api-design] |
+| `gd-server-logging` | Readable server error logs: fields, request id, redaction | [SKILL.md][gd-server-logging] |
+| `gd-spec-and-plan` | Specs, plans, ticking, design-before-build, multi-repo tickets | [SKILL.md][gd-spec-and-plan] |
 
 Every agent calls a skill by its name, for example `gd-mysql-branch`. Installed with `npx skills add`, the name is
 the same in every agent. A Claude Code plugin adds its own prefix (see Install).
@@ -47,6 +51,10 @@ the same in every agent. A Claude Code plugin adds its own prefix (see Install).
 [gd-mysql-branch]: skills/gd-mysql-branch/SKILL.md
 [gd-project-standards]: skills/gd-project-standards/SKILL.md
 [gd-rest-api-design]: skills/gd-rest-api-design/SKILL.md
+[gd-clarifying-questions]: skills/gd-clarifying-questions/SKILL.md
+[gd-release-verification]: skills/gd-release-verification/SKILL.md
+[gd-server-logging]: skills/gd-server-logging/SKILL.md
+[gd-spec-and-plan]: skills/gd-spec-and-plan/SKILL.md
 
 ## Config files
 

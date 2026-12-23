@@ -29,6 +29,10 @@ its rules.
 Why: the skill index is always loaded into agent prompts, so putting rules inside `description` defeats lazy-loading,
 bloats unrelated sessions, and can cause agents to follow a truncated summary instead of reading the full skill.
 
+A skill in a public repository never names the owner's clients, employers, projects, products, repos or domains, in
+files, commit messages, pull request titles or bodies, issues or comments. Check `gh repo view --json visibility`
+before you write, and state a lesson in generic words.
+
 ## 2. Install the skill after the merge
 
 Once the pull request is merged, install the merged version globally with `npx skills update -g`, run from your home

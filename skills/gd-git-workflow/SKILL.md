@@ -26,7 +26,7 @@ Rules for how to work with git, pull requests, and the optional project board. T
   Run it from the parent worktree, or pass `--parent-worktree id:<repoId>::<path>`: `--parent-worktree active` follows
   the shell's current directory, so from any other directory it records no parent and still succeeds. Right after
   creating, run `orca worktree ps --json` and check the new row has a `parent`; if it is empty, run
-  `orca worktree set --worktree <id> --parent-worktree <parent id>`. Why: in BM-18 an agent made one worktree with plain
+  `orca worktree set --worktree <id> --parent-worktree <parent id>`. Why: an agent made one worktree with plain
   git, then created an Orca one from the wrong directory, and the owner saw 1 child in Orca instead of 3.
 - Never delete, or ask the user to delete, a worktree that holds uncommitted work. Commit it or list what is
   uncommitted first.
@@ -68,6 +68,24 @@ Rules for how to work with git, pull requests, and the optional project board. T
   `git ls-remote --heads origin <branch>`. In a worktree, delete only the remote branch; do not use
   `gh pr merge --delete-branch`, which also tries to switch branches in the local checkout.
 - Link a PR to its issue with `Refs #N`, never `Closes` or `Fixes`, so a merge cannot close the issue.
+
+## Review link for new commits
+
+When you push new commits to a pull request the user is reviewing, give the review link, not a compare link:
+`https://github.com/<owner>/<repo>/pull/<n>/changes/<from-sha>..<to-sha>`.
+
+- Short SHAs (7 characters) are fine as long as GitHub opens the diff inside the pull request.
+- The from-sha is the commit of the user's latest submitted review (`gh api repos/<owner>/<repo>/pulls/<n>/reviews`);
+  the to-sha is the new head.
+- Push new commits and never force push, so the range stays valid.
+- Always give a full clickable URL for a pull request, issue, run or document, never only its number.
+
+## Secret-scan findings
+
+- A finding in a commit that is already pushed is never silenced with an ignore file or an allowlist entry.
+- Move the work, squashed, to a new branch cut from the protected branch, open a new PR, close the old one and delete
+  the old remote branch.
+- Never add an ignore or allowlist entry just to get CI green.
 
 ## Sync down (main into preview)
 
@@ -157,7 +175,7 @@ still in progress. The scripts live in `~/.agents/skills/gd-board-worker/scripts
   `~/.agents/skills/gd-board-worker/scripts/board-set-status <KEY> In progress`. Why: an open ticket left in another
   status hides that work is running; git-cleanup keys on Done, so the status must reflect reality.
 - When you have confirmed the task is finished (the repo's tests and lint pass and the PR state is verified), move the
-  ticket to Done: `~/.agents/skills/gd-board-worker/scripts/board-set-status <KEY> Done`. Why: in BM-311 the worktree
+  ticket to Done: `~/.agents/skills/gd-board-worker/scripts/board-set-status <KEY> Done`. Why: once the worktree
   was deleted after its PR merged while the ticket was still open; Done is now the only signal that the work is over
   and the worktree may go.
 

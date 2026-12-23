@@ -1,6 +1,6 @@
 ---
 name: gd-board-worker
-description: Use only when a prompt starts with the marker BOARD-WORKER and names a Jira ticket on the user's board (key like BM-123). Implements the ticket up to a green, ready PR (branch, tests, PR, CI) and moves it to QA (HITL when the ticket has a Human setup section), or stops with a comment. Never merges or deploys; the orchestrator or owner does. Works in any agent.
+description: Use only when a prompt starts with the marker BOARD-WORKER and names a Jira ticket on the user's board (key like PROJ-123). Implements the ticket up to a green, ready PR (branch, tests, PR, CI) and moves it to QA (HITL when the ticket has a Human setup section), or stops with a comment. Never merges or deploys; the orchestrator or owner does. Works in any agent.
 license: MIT
 metadata:
   author: gusdecool
@@ -111,7 +111,7 @@ stop (see "Stopping").
    touches the ticket, which resets the dispatcher's 2-hour stale clock; changing the status alone does not.
    Move the ticket to In progress if it is not already: `board-ticket-cli status <key>` must print `In progress`; if it
    does not, run `board-set-status <key> In progress`. Why: git-cleanup removes a worktree only when its ticket is Done,
-   so the status must stay accurate — BM-311's worktree was deleted while the ticket was still open.
+   so the status must stay accurate — a worktree was once deleted while its ticket was still open.
 2. **Check the spec.** Run `board-check-ready <ticket-key>`. If it exits 1, post a comment naming the missing
    section(s) and stop (see Stopping). If it exits 2 (the ticket cannot be read), retry once, then stop (see
    Stopping). Also stop if a decision only the user can make is missing. Never ask and
@@ -126,10 +126,10 @@ stop (see "Stopping").
    `### Task N` headings ending in `(mechanical)` or `(judgment)` for every task, and tick each box in the commit that
    finishes it. Put a line `Ticket: <KEY>` in the plan, so an unrelated plan cannot satisfy the gate. If the module
    still has dated files, or files under `docs/superpowers/`, merge them into these two and delete them.
-4. **Implement.** Work on a branch `<KEY>-short-description` (for example `BM-123-fix-login`), never on the default
+4. **Implement.** Work on a branch `<KEY>-short-description` (for example `PROJ-123-fix-login`), never on the default
    branch. Follow the user's global rules: tests for what you change, run the repo's test and lint commands, lines at
-   most 120 characters, tests mock external APIs. Every commit message starts with the key (`BM-123 Fix login`).
-   Commit the spec and plan with the work. Open a PR whose body says `Refs BM-123` and the browse URL, never
+   most 120 characters, tests mock external APIs. Every commit message starts with the key (`PROJ-123 Fix login`).
+   Commit the spec and plan with the work. Open a PR whose body says `Refs PROJ-123` and the browse URL, never
    `Closes` or `Fixes`. If the README `UAT` section is missing, the PR also adds it with `UAT: unknown` and one
    line asking the
    human to fill it in.
@@ -146,7 +146,7 @@ stop (see "Stopping").
    (never choose a provider by hand), and post a ticket comment beginning `Dispatch:` that names the chosen provider
    and model for each task and includes the script's score table (its `table` field, one table per dispatch).
    Why: a reviewer can then see the formula ran;
-   in BM-55 the agent dispatched to the first provider under its cutoffs and skipped the formula.
+   in one run the agent dispatched to the first provider under its cutoffs and skipped the formula.
    A worker that coded inline skipped the balancer and used one provider, so multi-task plans must be dispatched.
    Run `board-plan-check <ticket-key>` before the first product-code edit; if it exits 1 because of a formatting or
    tagging mistake you just made (for example a missing `Ticket: <KEY>` line or an untagged task), fix the plan or the
@@ -157,7 +157,7 @@ stop (see "Stopping").
    `orca orchestration worker-start --worktree current`, an explicit model (the `model` field printed by
    `scripts/pick-provider`, never an id typed by hand; a "model not supported" error in the first seconds is a launch
    error: fix the id and restart on the
-   same provider, see the `gd-load-balancer` skill; why: BM-56) and the plan file, then run `board-watch`
+   same provider, see the `gd-load-balancer` skill) and the plan file, then run `board-watch`
    in the background for all running workers and wait for it. Use no tokens while it waits.
    - On `settled`: read the worker's output, check its work with the repo's gates, confirm the plan box is ticked,
      release the worker, then dispatch the next task.
@@ -200,13 +200,13 @@ stop (see "Stopping").
      the PR adds a "manual setup" section to a doc. Do steps 1 to 8 as usual (PR, CI, hand off). Then post one comment that is a checklist of the
      manual steps (`- [ ]` lines, each naming where it is done, merging the ticket's section with the doc's), plus the
      PR link and UAT line, and run `board-set-status <ticket-key> HITL`. Never tick the checklist yourself.
-     Why: BM-56 (Facebook Pages) merged and deployed but could not work until the owner set up the Meta app, so Done
+     Why: a ticket merged and deployed but could not work until the owner set up an external app, so Done
      was wrong; HITL already means the agent is done and waits for the user.
    - No such section: `board-set-status <ticket-key> QA`. Post a ticket comment with the PR link, the CI result, the
      merge state, the UAT line, and anything you could not verify. For a high-risk change the `high-risk` label stays
      and the ticket still goes to QA.
      Why: QA means the PR is ready and waits for a merge; only the orchestrator or owner moves it to Done after the
-     merge and deploy are verified, because git-cleanup removes a worktree only when its ticket is Done (BM-311's
+     merge and deploy are verified, because git-cleanup removes a worktree only when its ticket is Done (one
      worktree was deleted while the ticket was still open).
 
 ## Run stats

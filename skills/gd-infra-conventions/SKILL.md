@@ -1,6 +1,6 @@
 ---
 name: gd-infra-conventions
-description: Use when you touch infra, CI, migrations or a failed deploy; covers pinning, runtimes and logs.
+description: Use when you touch infra, CI, migrations, a failed deploy, a CronJob, a Lambda or a website host; covers pinning, runtimes and logs.
 license: MIT
 metadata:
   author: gusdecool
@@ -53,3 +53,30 @@ metadata:
 - If the cause is outside the repo (database credentials or grants, secrets, or infrastructure), report the exact log
   line and the change its owner must make; do not guess and do not change production. Why: those changes affect
   systems other people own, and an unverified change during an incident can widen the outage.
+
+## Kubernetes CronJobs
+
+- A CronJob runs the app image as a CLI command (for example `./app cron run <job>`), not an HTTP call to the running
+  app. Use an HTTP trigger only when the work must run inside the live app process, and say why in the PR.
+- The CLI job writes its own run row (status, counts, start and finish times), closes its database pool on every exit
+  path including SIGTERM, and exits non-zero on failure.
+- The CronJob sets `concurrencyPolicy: Forbid`, `restartPolicy: Never`, `activeDeadlineSeconds` and small memory
+  requests and limits.
+
+## AWS Lambda
+
+- A new Lambda gets its own repository, with its own build and deploy, and is written in Go unless the owner says
+  otherwise. Do not put it inside an app repository.
+
+## Websites and the www host
+
+- Every site redirects `www.<domain>` to `<domain>` with a 301 that keeps path and query. The apex is the canonical URL.
+- `www` points at the same cluster (CNAME to the apex) and has a valid certificate; the app or ingress answers the
+  redirect. Health checks and test hosts are never redirected.
+- Check with `curl -sI https://www.<domain>/` before calling a site done.
+
+## Application log groups
+
+- Any node can write any app's log group. One shared IAM policy covers every app log group on every node; never
+  restrict a node to one environment's group.
+

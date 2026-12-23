@@ -1,6 +1,6 @@
 ---
 name: gd-orchestrate-ticket
-description: Use when a session is given a Jira ticket URL or key (for example BM-165) to work on, in an Orca worktree, or when the ticket touches a repo other than the current one. Maps components to repos, starts a worker per repo in dependency order, tracks them, reports PRs, and merges and deploys only when the owner's words authorize it and the merge gate passes, including tickets waiting in QA.
+description: Use when a session is given a Jira ticket URL or key (for example PROJ-165) to work on, in an Orca worktree, or when the ticket touches a repo other than the current one. Maps components to repos, starts a worker per repo in dependency order, tracks them, reports PRs, and merges and deploys only when the owner's words authorize it and the merge gate passes, including tickets waiting in QA.
 license: MIT
 metadata:
   author: gusdecool
@@ -36,14 +36,13 @@ CLI (load `orca-cli` and `orchestration` for command details), `board-ticket-cli
      read; say so). After the answer, do not ask again.
 3. **Never add a question the gate did not ask for**, such as "start the worker?" or "add another repo?". A blocker is
    asked about only through the gate's "Blocker <KEY>" entry. Why: each extra question makes the owner answer something
-   the ticket already decided. Why blockers are asked: BM-206 (Hermes on node 2) was built and merged while its blocker
-   BM-204 (create node 2) was still in Backlog, so the first apply created nothing to run on and the owner found the
+   the ticket already decided. Why blockers are asked: a ticket was built and merged while its blocker
+   ticket was still in Backlog, so the first apply created nothing to run on and the owner found the
    missing EC2 instance first.
-4. **Write the plan.** `~/.config/orchestrate-ticket/plans/<KEY>/plan.md`, outside every repo: repos, one
-   self-contained brief per repo (`brief-<repo>.md` next to it), dependencies, and a status table (repo, worker, PR URL,
-   state). Never write it into, or commit it to, the repo of this worktree or any worker repo. Why: the owner wants
-   repos clean; BM-165, BM-204, BM-206 and BM-205 each committed a `tickets/<KEY>/` folder into the notes repo and the
-   owner objected. A new session resumes from the file, not from chat.
+4. **Write the plan.** Commit it in the ticket's main repo as `docs/plans/<module>.md`, like every plan (see
+   `gd-spec-and-plan`): repos, dependencies, `- [ ]` tasks and a status table (repo, worker, PR URL, state). Keep one
+   self-contained brief per repo outside every repo, in `~/.config/orchestrate-ticket/briefs/<KEY>/brief-<repo>.md`.
+   Do not commit `tickets/<KEY>/` folders or briefs. A new session resumes from the plan file, not from chat.
 5. **Start the workers with no open dependency.** First load `gd-model-policy` and `gd-load-balancer`. Why: an
    orchestrator that skipped them picked a Claude worker by hand and ignored the quota formula. For each worker:
    - Run `gd-load-balancer/scripts/pick-provider --reserved <your provider> --tier <tier>`. Never choose the provider,
@@ -82,7 +81,7 @@ CLI (load `orca-cli` and `orchestration` for command details), `board-ticket-cli
    session moved on to another ticket afterwards, add `--end <ISO time this ticket's work stopped>`; the cost since
    then is subtracted. It prints `recorded on <KEY>` and exits 0 only when Jira's runs list the session and every
    worker, and it is safe to run twice. A ticket without that line is not finished. Why: the owner had to ask for the
-   cost of BM-204 after it was done, because nothing in this skill made the session record it.
+   cost of a ticket after it was done, because nothing in this skill made the session record it.
 
 When a worker's PR is merged or closed, run `~/.agents/skills/gd-git-workflow/scripts/git-cleanup` in that worker's
 repo, and again in this repo at the end. Do not ask the user. Why: worker worktrees and branches otherwise pile up

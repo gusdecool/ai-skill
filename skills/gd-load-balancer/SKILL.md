@@ -89,7 +89,7 @@ If the user pinned a provider for the task, use it and do not balance.
 
 **Run `scripts/pick-provider --reserved <your provider> --tier <tier>` (path: next to this SKILL.md).
 Always pass `--tier`. Use its `chosen` provider and printed `model` (the launch id).
-Never choose a provider by hand.** Why: in a real run (BM-55) the agent saw Codex under its cutoffs and dispatched to
+Never choose a provider by hand.** Why: in a real run the agent saw Codex under its cutoffs and dispatched to
 it without computing the urgency, and the formula picked another provider. The formula is a script so a model cannot
 shortcut it to "first provider under its cutoff".
 
@@ -162,16 +162,16 @@ quota reset" below.
   `pnpm run` script. Why: `npx` fetches a missing package and can wait forever with no output.
 - Give the worker the plan file written or approved in this session (steps are `- [ ]` boxes) so the next provider can continue from the first
   unticked box. Tell it to tick boxes in the same commit as the work.
-- When the task is a board ticket (key like BM-123), record each worker on another provider once it settles:
+- When the task is a board ticket (key like PROJ-123), record each worker on another provider once it settles:
   `board-ticket-cli stats <key> --model <provider:model>`, with the provider and model you launched. A Codex worker
   is the exception: record it with `board-run-stats <its worktree> --provider codex`, which reads its Codex logs
   (tokens and minutes per model, child agents included); `gd-orchestrate-ticket`'s `ticket-record-stats` does it. An
   Antigravity (Gemini) worker is read from its transcript with `--provider antigravity --match <Orca task id>`.
   Why: OpenCode logs are not read, so `--model` is the only way "Agent models" and `agent.runs` show
-  which models did the work there; Gemini was recorded the same way until BM-168 showed 34M tokens missing. Skip it for a task that is not a ticket.
+  which models did the work there; Gemini was recorded the same way until a run showed 34M tokens missing. Skip it for a task that is not a ticket.
 - A worker that errors in its first seconds with a "model not supported" or "unknown model" message is a launch error,
   not a provider limit. Fix the id in `gd-model-policy/models.md`, rerun `pick-provider --tier`, and restart
-  on the same provider; do not switch providers. Why: in BM-56 switching hid a typo and moved the work to a provider
+  on the same provider; do not switch providers. Why: in one run switching hid a typo and moved the work to a provider
   the balancer did not pick.
 - Workers share the session's worktree and get disjoint files.
 - After a worker reports, check its work yourself with the repo's own gates. A "failed" can come only from a

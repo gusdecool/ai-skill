@@ -33,14 +33,28 @@ the parent's issue type first (`board-ticket-cli view <parent>`), then pick the 
   Task, then make the steps Sub-tasks of that child.
 - After creating, read each child back and check `fields.parent.key`. Report any child without it.
 - To turn existing Tasks into Sub-tasks, use the bulk move API, not an issue edit:
-  `POST /rest/api/3/bulk/issues/move` with the mapping key `BM,10068,<PARENT-KEY>` (project key, Sub-task type id,
+  `POST /rest/api/3/bulk/issues/move` with the mapping key `<PROJECT>,10068,<PARENT-KEY>` (project key, Sub-task type id,
   parent) and `issueIdsOrKeys`. Poll `GET /rest/api/3/bulk/queue/<taskId>` until `COMPLETE`. Keys, status and links
   are kept. Without the parent in the key, Jira answers 400.
 - If it is unclear whether the user means an Epic's children or a Story's steps, ask once with those two options.
 
-Why: BM-216 (a Story) got seven Tasks and a comment saying "Child tickets: ...". The owner meant Sub-tasks. Jira does
+Why: a Story once got seven Tasks and a comment saying "Child tickets: ...". The owner meant Sub-tasks. Jira does
 not show a comment list as children, and a Task cannot have a Story as its parent, so the seven had to be moved by
-hand. The Epic row follows Jira's documented hierarchy; it was not run against project BM when this rule was written.
+hand. The Epic row follows Jira's documented hierarchy; it was not run against a real project when this rule was written.
+
+## Tickets from a browser annotation
+
+Every task that starts from an annotation made in the Orca browser gets a ticket before any work, with no skip for a
+trivial fix.
+
+1. Write the ticket with the template in step 3 of "Steps"; the annotation text and page are the idea. Ask no more
+   questions than the one round of step 2 requires.
+2. Set the component to the repo that owns the annotated page, as `owner/repo`.
+3. Assign it to the board's agent user (the assignee the board worker runs as), through the Jira API with
+   `board-lib.sh`'s `jira_api`.
+4. Create it in Backlog. Move it to In progress when the work starts (`board-set-status <key> "In progress"`).
+5. Leave `Auto merge` unticked unless the user says yes in this conversation (step 6).
+6. Do the work with `gd-board-worker`, and put the ticket key in the branch and commit messages.
 
 ## Steps
 
@@ -50,8 +64,8 @@ hand. The Epic row follows Jira's documented hierarchy; it was not run against p
    and each option's tradeoff in a line. No open questions with no options. The agent that works the ticket cannot ask
    the user, so anything left open becomes a guess. Also ask the priority (Highest, High, Medium, Low, Lowest;
    default Medium), and "Does a human have to set anything up outside the repo (apps, env, SSM, scopes)?" (default no;
-   on yes, ask for each manual step and where it is done). Why: BM-56 (Facebook Pages) merged and deployed but could
-   not work until the owner created the Meta app, and only the author knows such steps up front. Also ask which open
+   on yes, ask for each manual step and where it is done). Why: a ticket merged and deployed but could
+   not work until the owner created an external app, and only the author knows such steps up front. Also ask which open
    tickets must be finished first (blockers). Offer the open tickets of the same repo or epic as options, with "none"
    as the default. Why: the dispatcher builds blockers first and reminds the
    user about blockers that are not queued, but only for blockers recorded as Jira links.
@@ -67,7 +81,7 @@ hand. The Epic row follows Jira's documented hierarchy; it was not run against p
 
    h2. Constraints
    Files, APIs, libraries or rules to respect. Anything that must not change.
-   Depends on: BM-12, BM-15 (only when the question round named blockers).
+   Depends on: PROJ-12, PROJ-15 (only when the question round named blockers).
 
    h2. Decisions made
    The options chosen in the question round, with a short reason each.
@@ -88,7 +102,7 @@ hand. The Epic row follows Jira's documented hierarchy; it was not run against p
 
    Leave the `h2. Human setup` section out when the answer was no. `board-check-ready` accepts the draft with or
    without it and does not treat it as an open question. Why: a ticket with this section ends in HITL, not QA, so the
-   user is told to do the steps (BM-56 sat in QA, "ready to check", while it could not work).
+   user is told to do the steps (a ticket once sat in QA, "ready to check", while it could not work).
 4. **Check the draft.** Run `~/.agents/skills/gd-board-worker/scripts/board-check-ready --file <draft>` (wiki and
    Markdown headings both pass). It must print `"ready":true`; fix what it lists. Why: this is the exact check the
    dispatcher runs, so a draft that passes here is not bounced back to Backlog later.
