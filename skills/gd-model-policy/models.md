@@ -78,9 +78,9 @@ The middle column is the id Orca takes in `--agent`, not always the CLI name. An
 is `antigravity`; `--agent agy` fails with `agent_unconfigured`. Why: a first worker launch failed that way.
 
 `antigravity3p` is a virtual quota provider for Antigravity's separate "Claude and GPT models" bucket (`3p-5h` and
-`3p-weekly`). It runs Claude models (Sonnet 5.5 for Mid, Opus 5.5 for High; 5.6 is not confirmed there), but usage is billed against the
-Antigravity 3p bucket rather than the reserved Claude subscription, so the 50% reserved cutoff for `claude` does not
-apply to it.
+`3p-weekly`). It runs Claude models (Sonnet 5.5 for Mid, Opus 5.5 for High; 5.6 is not confirmed there), but usage is
+billed against the Antigravity 3p bucket rather than the reserved Claude subscription, so the 50% reserved cutoff for
+`claude` does not apply to it.
 
 ## Launch IDs
 
