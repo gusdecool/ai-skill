@@ -33,7 +33,8 @@ client is not verification.
 - For a change visible only after sign-in, open the page in the Orca browser (`orca-cli` skill), where the owner is
   usually already signed in.
 - Report "could not verify" only after both fail, and name what is missing.
-- For a site, also run `curl -sI https://www.<domain>/` and check the redirect to the apex (see `gd-infra-conventions`).
+- Check the `www` redirect only for a site that already has one (see `gd-infra-conventions`); a missing `www` host
+  is not a fault.
 
 ## Proof artifact for UI pull requests
 

@@ -70,10 +70,9 @@ metadata:
 
 ## Websites and the www host
 
-- Every site redirects `www.<domain>` to `<domain>` with a 301 that keeps path and query. The apex is the canonical URL.
-- `www` points at the same cluster (CNAME to the apex) and has a valid certificate; the app or ingress answers the
-  redirect. Health checks and test hosts are never redirected.
-- Check with `curl -sI https://www.<domain>/` before calling a site done.
+- Serve a site on the bare domain only. Do not add a `www` DNS record, certificate or redirect unless the owner asks.
+  Why: one host is simpler to run.
+- If a site already has a live `www` redirect, leave it: a 301 or 308 to the bare domain that keeps path and query.
 
 ## Application log groups
 
