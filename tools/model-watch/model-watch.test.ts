@@ -174,7 +174,7 @@ const fakeFetch = (pages: Record<string, string>): typeof fetch =>
 test("run proposes a new model once and a second run reports nothing new", async () => {
   const { models, sources } = scratchFiles();
   const pages: Record<string, string> = {
-    "https://claude.test": "Claude Sonnet 5.5 $10",
+    "https://claude.test": "Claude Sonnet 5.6 $10",
     "https://kimi.test": "K3 $1 K9 $12",
   };
   const first: string[] = await run(models, sources, fakeFetch(pages), "2026-03-03");
@@ -191,7 +191,7 @@ test("run leaves models.md untouched when nothing is new", async () => {
   const { models, sources } = scratchFiles();
   const before: string = readFileSync(models, "utf8");
   const pages: Record<string, string> = {
-    "https://claude.test": "Claude Sonnet 5.5 $10",
+    "https://claude.test": "Claude Sonnet 5.6 $10",
     "https://kimi.test": "K3 $1",
   };
   assert.deepEqual(await run(models, sources, fakeFetch(pages), "2030-01-01"), []);
@@ -200,14 +200,14 @@ test("run leaves models.md untouched when nothing is new", async () => {
 
 test("run fails when a page cannot be fetched and names the page", async () => {
   const { models, sources } = scratchFiles();
-  const pages: Record<string, string> = { "https://claude.test": "Claude Sonnet 5.5 $10" };
+  const pages: Record<string, string> = { "https://claude.test": "Claude Sonnet 5.6 $10" };
   await assert.rejects(run(models, sources, fakeFetch(pages), "2026-03-03"), /kimi\.test: HTTP 500/);
 });
 
 test("run fails, and does not report no changes, when a page layout changed", async () => {
   const { models, sources } = scratchFiles();
   const pages: Record<string, string> = {
-    "https://claude.test": "Claude Sonnet 5.5 $10",
+    "https://claude.test": "Claude Sonnet 5.6 $10",
     "https://kimi.test": "<html>a redesigned page</html>",
   };
   await assert.rejects(run(models, sources, fakeFetch(pages), "2026-03-03"), /Kimi: .*zero models/);
