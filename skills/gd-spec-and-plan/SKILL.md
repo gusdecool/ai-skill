@@ -68,7 +68,10 @@ the file and give the path again.
 What the file holds:
 
 - Database schema change: every table with each column's name, type, length, nullability and default, plus primary
-  keys, unique constraints, indexes, foreign keys (with on-delete behavior) and how the tables relate.
+  keys, unique constraints, indexes, foreign keys (with on-delete behavior) and how the tables relate, and a Mermaid
+  `erDiagram` showing every table, its key columns and relationships with cardinality, so the owner reviews the schema
+  visually. Why: an owner reviewed a schema with an ER diagram and found it much easier to approve; text-only column
+  lists hide relationships.
 - API endpoint (REST, GraphQL or other): method and path (or field), auth, exact request shape (params, query, body,
   headers), exact response shape for success and each error case (status codes, error codes, field names, types,
   nullability), and a concrete example request and response. See `gd-rest-api-design`.
