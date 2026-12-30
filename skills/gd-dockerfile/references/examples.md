@@ -83,21 +83,21 @@ runtime needs its production packages, but not its build tools or writable appli
 
 ## Node with pnpm
 
-Set a pinned `packageManager` in `package.json` and commit `pnpm-lock.yaml`. Why: Corepack selects the intended pnpm
-version, and the frozen lockfile makes installs repeatable.
+Set a pinned `packageManager` in `package.json` and commit `pnpm-lock.yaml`. Why: the build installs exactly that pnpm
+version, and the frozen lockfile makes installs repeatable. Do not use Corepack: Node 25 and later do not ship it.
 
 ```dockerfile
 # syntax=docker/dockerfile:1
-FROM node:24-bookworm-slim AS build
+FROM node:26-trixie-slim AS build
 WORKDIR /app
-RUN corepack enable
 COPY package.json pnpm-lock.yaml ./
+RUN pm="$(node -p 'require("./package.json").packageManager.split("+")[0]')" && npm install -g "$pm"
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store pnpm install --frozen-lockfile --store-dir=/pnpm/store
 COPY . .
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm run build && CI=true npm_config_store_dir=/pnpm/store pnpm prune --prod && mkdir -p node_modules
 
-FROM node:24-bookworm-slim
+FROM node:26-trixie-slim
 WORKDIR /app
 COPY --from=build /app/package.json ./
 COPY --from=build /app/node_modules ./node_modules
