@@ -9,11 +9,12 @@
 # worker and every child agent it spawned (for example the
 # codex-auto-review guardian) each get their own model entry, from the last token total in each log.
 # With --provider antigravity --match <text> it reads the Antigravity CLI transcripts
-# (${BOARD_ANTIGRAVITY_BRAIN:-~/.gemini/antigravity-cli/brain}/*/.system_generated/logs/transcript_full.jsonl) whose
+# (<brain>/*/.system_generated/logs/transcript_full.jsonl, where <brain> is BOARD_ANTIGRAVITY_BRAIN, or by default both
+# ~/.gemini/antigravity-cli/brain and the folder Orca gives each worker, <Orca data>/agy-sessions/*/brain) whose
 # first user message contains <text> (the Orca task id of the worker): the transcript has no working directory.
 # Prints one JSON object: {provider, startedAt, minutes, tokens, costUsd, models: [{model, label, input, output,
 # cacheRead, cacheWrite, costUsd, priced}], unpriced: [model], markdown}. label is provider:model (from the label
-# column of model-prices.tsv, else provider:<raw id>), safe for a Jira label.
+# column of model-prices.tsv, else provider:<raw id>), safe for a Jira label. markdown is a comment in Jira wiki markup.
 # Exits 0, also with zeros when there are no logs (a stats failure must never block a ticket); exits 2 on bad arguments.
 # Why logs and not Orca: Orca does not report tokens, but every Claude Code session writes per-message usage.
 set -euo pipefail
@@ -69,9 +70,19 @@ codex_records() {
 
 # Prints one usage record per model step of each Antigravity transcript whose first user message contains $match.
 antigravity_records() {
-  local root="${BOARD_ANTIGRAVITY_BRAIN:-$HOME/.gemini/antigravity-cli/brain}" f
+  local f logs=".system_generated/logs/transcript_full.jsonl"
+  local -a files
   [ -n "$match" ] || die "--provider antigravity needs --match <text>"
-  for f in "$root"/*/.system_generated/logs/transcript_full.jsonl; do
+  if [ -n "${BOARD_ANTIGRAVITY_BRAIN:-}" ]; then
+    files=("$BOARD_ANTIGRAVITY_BRAIN"/*/"$logs")
+  else
+    # Orca gives each worker its own data folder, so its transcripts are not in the CLI's default folder.
+    files=("$HOME/.gemini/antigravity-cli/brain"/*/"$logs"
+      "$HOME/Library/Application Support/orca/agy-sessions"/*/brain/*/"$logs")
+  fi
+  for f in ${files[@]+"${files[@]}"}; do
+    # Skip other tasks' transcripts quickly, since parsing every one is slow.
+    grep -qF -- "$match" "$f" || continue
     jq -c -s --arg m "$match" --arg id "$(basename "$(dirname "$(dirname "$(dirname "$f")")")")" '
       select((map(select(.type == "USER_INPUT")) | first.content // "") | contains($m))
       | .[] | select(.model != null)
@@ -127,8 +138,10 @@ jq -n --argjson r "$records" --argjson p "$price_json" --arg provider "$provider
      costUsd: ($models | map(.costUsd) | add // 0 | round(2)),
      models: ($models | map(.costUsd |= round(4))),
      unpriced: ($models | map(select(.priced | not) | .model))}
-  | . + {markdown: (
-      "Agent run (" + .provider + ")\n\n| Item | Value |\n|---|---|\n"
+  | . + {markdown: (if (.models | length) == 0
+      then "Agent run (" + .provider + "): no usage log found, so time, tokens and cost are unknown."
+      else
+      "Agent run (" + .provider + ")\n\n||Item||Value||\n"
       + "| Wall time | " + (.minutes | tostring) + " min |\n"
       + "| Tokens | " + (.tokens | tostring) + " |\n"
       + "| Estimated cost | $" + (.costUsd | tostring)
@@ -136,8 +149,7 @@ jq -n --argjson r "$records" --argjson p "$price_json" --arg provider "$provider
       + (.models | map("| " + .label + " | " + ((.input + .output + .cacheRead + .cacheWrite) | tostring)
                        + " tokens, " + (if .priced then "$" + (.costUsd | tostring) else "price unknown" end)
                        + " |\n") | join(""))
-      + "| Models | "
-      + (if (.models | length) == 0 then "none" else (.models | map(.label) | join(", ")) end) + " |\n\n"
+      + "| Models | " + (.models | map(.label) | join(", ")) + " |\n\n"
       + "Cost is an estimate: tokens times list price"
       + (if (.unpriced | length) > 0 then "; no price for " + (.unpriced | join(", ")) + " (counted as 0)" else "" end)
-      + ".")}'
+      + "." end)}'
