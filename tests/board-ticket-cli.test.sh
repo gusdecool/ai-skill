@@ -129,6 +129,7 @@ reset_curl '204|'
 BOARD_WORKER_CONFIG="$LABEL_CONF" run label BM-5 remove auto_ok
 assert_eq "removing an approving label is allowed" "0" "$CODE"
 rm -f "$LABEL_CONF"
+reset_curl
 run label BM-5 add 'bad label'
 assert_eq "an invalid label exits 2 with no call" "2 0" "$CODE $(ncalls)"
 run label BM-5 add "$(printf 'a%.0s' {1..41})"
