@@ -1511,6 +1511,17 @@ assert_eq "antigravity stats reports the start and minutes" "2026-11-15T01:10:00
   "$(jq -r '"\(.startedAt) \(.minutes)"' <<<"$OUT")"
 OUT="$(bash "$RUNSTATS" . --provider antigravity --match task_missing)"
 assert_eq "antigravity stats with no transcript exits 0 with zeros" "0" "$(jq -r '.tokens' <<<"$OUT")"
+assert_eq "stats with no log says unknown instead of zero" "1 0" \
+  "$(jq -r '.markdown' <<<"$OUT" | grep -c 'cost are unknown') $(jq -r '.markdown' <<<"$OUT" | grep -c 'Tokens |')"
+OUT="$(bash "$RUNSTATS" . --provider antigravity --match task_aaa | jq -r '.markdown')"
+assert_eq "stats comment is a Jira table with no markdown separator row" "1 0" \
+  "$(grep -cxF '||Item||Value||' <<<"$OUT") $(grep -c -- '---' <<<"$OUT")"
+# Without the override the script also reads the data folder Orca gives each worker.
+AGY_HOME="$FIX/agy-home"
+mkdir -p "$AGY_HOME/Library/Application Support/orca/agy-sessions/s1"
+cp -R "$BOARD_ANTIGRAVITY_BRAIN" "$AGY_HOME/Library/Application Support/orca/agy-sessions/s1/brain"
+OUT="$(env -u BOARD_ANTIGRAVITY_BRAIN HOME="$AGY_HOME" bash "$RUNSTATS" . --provider antigravity --match task_bbb)"
+assert_eq "antigravity stats reads the folder Orca gives each worker" "5016" "$(jq -r '.tokens' <<<"$OUT")"
 bash "$RUNSTATS" . --provider antigravity >/dev/null 2>&1; CODE=$?
 assert_eq "antigravity stats without --match exits 2" "2" "$CODE"
 export BOARD_ANTIGRAVITY_BRAIN="$FIX/agy-none"
