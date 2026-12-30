@@ -6,7 +6,7 @@ description: >-
 license: MIT
 metadata:
   author: gusdecool
-  version: "1.0"
+  version: "1.1"
 ---
 
 # Dockerfile design and review
@@ -37,8 +37,9 @@ also rebuilds all later layers. Why: both facts determine image size, secret exp
   copy only needed artifacts into a runtime stage. Node and Python still need their runtime and production packages.
   For static Go on scratch, set `CGO_ENABLED=0` and include CA certificates. Why: build tools need not ship to users.
 - **D6 Secrets:** Check context, Dockerfile, history and final files for secrets. Use BuildKit secret mounts instead
-  of `COPY`, `ARG` or `ENV`; rotate a secret already shipped in an image. Why: image layers and history can expose it,
-  even after a later deletion.
+  of `COPY`, `ARG` or `ENV`; rotate a secret already shipped in an image. Report only where a secret is (file, layer,
+  variable name), never its value, and never open or print a file that may hold one. Why: image layers and history can
+  expose it, even after a later deletion, and a printed value also ends up in the chat and its logs.
 - **D7 User:** Check the final image configuration and file ownership; run as a numeric non-root ID such as 65532,
   including on scratch, and keep executable files unwritable by that user. Why: a compromised app should not have root
   privileges or rewrite its own code.
@@ -91,11 +92,12 @@ alone do not prove runtime behavior.
    time docker stop example-app-test
    ```
 4. Inspect history and export the stopped container and image into a temporary folder outside the build context.
-   Inspect the saved history, final filesystem and every nested layer for secrets and build tools; treat findings
-   as sensitive.
+   Check them for secrets and build tools only with commands that print a location: file names, variable names and
+   counts, as below. Do not read the saved history or a suspicious file. Give the user the location, and let them look
+   at the value and rotate it.
    The marker below is a disposable canary, not a substitute for a full audit; no output means no canary match.
    Pick a temporary location outside the context if `/tmp` is inside it. Remove the folder and container.
-   Why: a deleted secret may remain in an earlier layer, and archives can themselves expose secrets.
+   Why: a deleted secret may remain in an earlier layer, and a value that is read enters the chat and its logs.
    ```sh
    audit_dir="$(mktemp -d /tmp/docker-audit.XXXXXX)"
    marker='disposable-canary'
@@ -113,6 +115,16 @@ alone do not prove runtime behavior.
    if tar -xOf "$audit_dir/filesystem.tar" 2>/dev/null | grep -aFq -- "$marker"; then
      printf '%s\n' 'Canary found in final filesystem'
    fi
+   # Locations only: variable names in the history, then file names and match counts per layer.
+   grep -noiE '[a-z0-9_]*(token|secret|password|api_?key)[a-z0-9_]*=' "$audit_dir/history.txt"
+   names='(^|/)(\.env(\..+)?|\.npmrc|\.netrc|\.git-credentials|id_(rsa|ed25519)|credentials|[^/]+\.(pem|key|p12))$'
+   values='BEGIN [A-Z ]*PRIVATE KEY|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{36}'
+   python3 -c 'import json,sys; print("\n".join(json.load(open(sys.argv[1]))[0]["Layers"]))' \
+     "$audit_dir/layers/manifest.json" | while IFS= read -r layer; do
+     tar -tf "$audit_dir/layers/$layer" | grep -E "$names" | sed "s|^|$layer: |"
+     count="$(tar -xOf "$audit_dir/layers/$layer" 2>/dev/null | grep -acE "$values")"
+     [ "$count" = 0 ] || printf '%s: %s lines look like a secret\n' "$layer" "$count"
+   done
    docker rm example-app-test
    rm -rf "$audit_dir"
    ```
