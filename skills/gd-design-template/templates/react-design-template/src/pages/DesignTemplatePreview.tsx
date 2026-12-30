@@ -483,10 +483,21 @@ export function DesignTemplatePreview() {
               >
                 <Select
                   id="preview-error-select"
+                  size="lg"
                   options={ROLE_OPTIONS}
                   placeholder="Select a role..."
                   defaultValue=""
                   error
+                />
+              </FormField>
+
+              <FormField label="Disabled select" htmlFor="preview-disabled-select">
+                <Select
+                  id="preview-disabled-select"
+                  size="md"
+                  options={ROLE_OPTIONS}
+                  defaultValue="designer"
+                  disabled
                 />
               </FormField>
             </form>
