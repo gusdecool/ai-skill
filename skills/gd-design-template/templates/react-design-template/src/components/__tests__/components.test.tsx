@@ -111,6 +111,30 @@ describe("Design template base components", () => {
     expect(select).toHaveValue("eng");
   });
 
+  it("reserves space for the Select chevron across sizes and caller padding", () => {
+    const { container, rerender } = render(
+      <Select aria-label="Role" size="md" options={[{ value: "eng", label: "Engineer" }]} />,
+    );
+    const select = screen.getByLabelText("Role");
+    expect(select).toHaveClass("appearance-none", "pr-10", "!pr-10");
+
+    const chevron = container.querySelector('svg[aria-hidden="true"]');
+    expect(chevron).toBeInTheDocument();
+    expect(chevron).toHaveAttribute("viewBox", "0 0 16 16");
+    expect(chevron?.querySelector("path")).toHaveAttribute("d", "m4 6 4 4 4-4");
+    expect(select.parentElement).toHaveClass("relative", "block", "w-full");
+
+    rerender(
+      <Select
+        aria-label="Role"
+        size="lg"
+        className="px-2"
+        options={[{ value: "eng", label: "Engineer" }]}
+      />,
+    );
+    expect(select).toHaveClass("appearance-none", "pl-4", "pr-10", "px-2", "!pr-10");
+  });
+
   it("renders Table rows and empty state", () => {
     const columns = [{ key: "name", label: "Name", render: (r: { name: string }) => r.name }];
     const { rerender } = render(
