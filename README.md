@@ -85,6 +85,9 @@ only when `board-merge-gate` exits 0. A script checks all of this, so issue text
 - the PR changes no infrastructure file (Terraform, Dockerfiles, Kubernetes, and so on) unless the config sets
   `BOARD_ALLOW_INFRA_CHANGE=true` (default `false`).
 
+A label listed in `BOARD_AUTO_MERGE_LABELS` (config file, default none) approves a merge like the checkbox does.
+Anyone who can add that label in Jira can approve a merge, so limit who can.
+
 Otherwise the orchestrator leaves the PR open and reports the reasons; a stopped worker moves the card to the HITL
 column. Extra path patterns for your own layout go in `BOARD_EXTRA_CICD_PATHS` and
 `BOARD_EXTRA_INFRA_PATHS`.

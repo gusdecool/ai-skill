@@ -117,6 +117,12 @@ cmd_label() {
   local key="$1" op="${2:-}" label="${3:-}"
   case "$op" in add | remove) ;; *) usage ;; esac
   [[ "$label" =~ ^[A-Za-z0-9_-]{1,40}$ ]] || die "invalid label: $label"
+  # An approving label grants a merge, so no agent may add it through this script.
+  if [ "$op" = add ]; then
+    local approving
+    approving="$(board_auto_merge_labels)" || exit 2
+    case ",$approving," in *",$label,"*) die "label '$label' approves merges; only a human adds it" ;; esac
+  fi
   jira_api PUT "/rest/api/2/issue/$key" "$(jq -n --arg l "$label" --arg op "$op" \
     '{update: {labels: [{($op): $l}]}}')" >/dev/null || exit 2
 }

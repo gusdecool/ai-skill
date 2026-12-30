@@ -162,6 +162,19 @@ assert_eq "a malformed field id is never used in a ticket request" "0" \
 reset_curl "200|$FIELDS_OK" "200|$(jq -cn '{fields: {customfield_10036: null, description: "Auto merge: true"}}')"
 OUT="$(bash "$APPROVE" BM-5 2>/dev/null)"; RC=$?
 assert_eq "text saying Auto merge: true does not approve" "1" "$RC"
+# Approving labels: BM-5 has an unticked box and the labels in $1; the config lists auto_ok.
+LABEL_CONF="$(mktemp)"
+printf 'BOARD_ALLOWED_OWNERS=acme\nBOARD_AUTO_MERGE_LABELS=auto_ok\n' >"$LABEL_CONF"
+run_label() {
+  reset_curl "200|$FIELDS_OK" "200|$(jq -cn '{fields: {customfield_10036: null}}')" \
+    "200|$(jq -cn --argjson l "$1" '{fields: {labels: $l}}')"
+  OUT="$(BOARD_WORKER_CONFIG="$LABEL_CONF" bash "$APPROVE" BM-5 2>/dev/null)"; RC=$?
+}
+run_label '["x","auto_ok"]'
+assert_eq "an approving label is approved" "0 true" "$RC $(jq -r .approved <<<"$OUT")"
+run_label '["auto_ok_not"]'
+assert_eq "a label must match exactly" "1 false" "$RC $(jq -r .approved <<<"$OUT")"
+rm -f "$LABEL_CONF"
 run_approve '[{"value":"Yes"}]'
 assert_eq "the ticket request asks only for the custom field" "1" \
   "$(grep -c -x 'https://x.atlassian.net/rest/api/2/issue/BM-5?fields=customfield_10036' "$STUB_DIR/curl-argv" || true)"
