@@ -1517,7 +1517,7 @@ OUT="$(bash "$RUNSTATS" . --provider antigravity --match task_aaa | jq -r '.mark
 assert_eq "stats comment is a Jira table with no markdown separator row" "1 0" \
   "$(grep -cxF '||Item||Value||' <<<"$OUT") $(grep -c -- '---' <<<"$OUT")"
 # Without the override the script also reads the data folder Orca gives each worker.
-AGY_HOME="$FIX/agy-home"
+AGY_HOME="$STUB_DIR/agy-home"
 mkdir -p "$AGY_HOME/Library/Application Support/orca/agy-sessions/s1"
 cp -R "$BOARD_ANTIGRAVITY_BRAIN" "$AGY_HOME/Library/Application Support/orca/agy-sessions/s1/brain"
 OUT="$(env -u BOARD_ANTIGRAVITY_BRAIN HOME="$AGY_HOME" bash "$RUNSTATS" . --provider antigravity --match task_bbb)"
