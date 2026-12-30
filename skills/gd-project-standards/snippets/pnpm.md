@@ -1,9 +1,11 @@
 ---
-version: 1
+version: 2
 ---
 
 - Use pnpm, not npm.
-- Enable it with `corepack enable pnpm` and install with `pnpm install --frozen-lockfile`.
+- Install the version pinned in `packageManager`, without corepack (Node 25 and later do not ship it):
+  `npm install -g "$(node -p 'require("./package.json").packageManager.split("+")[0]')"`.
+- Install dependencies with `pnpm install --frozen-lockfile`.
 - Never edit files inside `node_modules` (use `pnpm patch` instead).
 - Pass script options straight after the script name: `pnpm run <script> --flag`.
 
