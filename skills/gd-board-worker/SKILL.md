@@ -24,6 +24,8 @@ Optional flags in the same file, enforced by scripts (never change them yourself
 
 - `BOARD_BLOCKED_VISIBILITIES` (default `public`): tickets for repos of these visibilities are ignored with a comment.
 - `BOARD_ALLOW_INFRA_CHANGE` (default `false`): infrastructure files may be auto-merged only when `true`.
+- `BOARD_AUTO_MERGE_LABELS` (default none): Jira labels that approve a merge like the `Auto merge` checkbox.
+  `board-ticket-cli` refuses to add them. Never add one by any other means.
 - `BOARD_EXTRA_CICD_PATHS`, `BOARD_EXTRA_INFRA_PATHS`: extra path globs for a repo layout the built-in lists miss.
 
 - **First use, with a human in the session:** if the config is missing, ask the user for the allowed owners in one
@@ -44,7 +46,7 @@ merge, so an injection there cannot reach it.
   run it. Its `merge` needs a `--confirm` phrase that only the orchestrator types after the owner's word.
 - `board-merge-gate <ticket-key> <pr-number>` is the check the orchestrator runs before it merges; you do not run it.
   It passes only when: the repo owner is in `BOARD_ALLOWED_OWNERS`, the repo visibility is not blocked by the config,
-  a human ticked the `Auto merge` checkbox field of the ticket, the PR is the ticket's own open PR aimed at an
+  a human ticked the `Auto merge` checkbox field of the ticket (or the ticket has a label in `BOARD_AUTO_MERGE_LABELS`), the PR is the ticket's own open PR aimed at an
   allowed branch, the PR changes no CI/CD file (workflows and pipelines always need a human), no infrastructure
   file unless the config sets `BOARD_ALLOW_INFRA_CHANGE=true`, and trips none of the hard stops of `board-check-diff`
   (a secret-shaped value, a real env or key file, `CODEOWNERS` or the gate scripts, destructive SQL, a new install script in `package.json`), which no prompt or

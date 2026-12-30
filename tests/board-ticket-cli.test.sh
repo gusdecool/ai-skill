@@ -119,6 +119,17 @@ assert_eq "label remove sends the update payload" '{"update":{"labels":[{"remove
 assert_eq "label uses PUT on the ticket" "PUT https://x.atlassian.net/rest/api/2/issue/BM-5" \
   "$(tail -n 1 "$STUB_DIR/curl-calls" | cut -d' ' -f1-2)"
 reset_curl
+LABEL_CONF="$(mktemp)"
+printf 'BOARD_ALLOWED_OWNERS=acme\nBOARD_AUTO_MERGE_LABELS=auto_ok\n' >"$LABEL_CONF"
+reset_curl '204|'
+BOARD_WORKER_CONFIG="$LABEL_CONF" run label BM-5 add auto_ok
+assert_eq "adding an approving label is refused without a request" "1 0" "$((CODE != 0)) $(ncalls)"
+assert_eq "the refusal says why" "1" "$(grep -c 'approves merges' <<<"$ERR")"
+reset_curl '204|'
+BOARD_WORKER_CONFIG="$LABEL_CONF" run label BM-5 remove auto_ok
+assert_eq "removing an approving label is allowed" "0" "$CODE"
+rm -f "$LABEL_CONF"
+reset_curl
 run label BM-5 add 'bad label'
 assert_eq "an invalid label exits 2 with no call" "2 0" "$CODE $(ncalls)"
 run label BM-5 add "$(printf 'a%.0s' {1..41})"

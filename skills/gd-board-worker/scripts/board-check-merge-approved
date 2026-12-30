@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Checks that a human approved the merge of this ticket by ticking its "Auto merge" checkbox field in Jira.
+# Checks that a human approved the merge of this ticket: its "Auto merge" checkbox field, or an approving label.
 # Usage: board-check-merge-approved <ticket-key-or-browse-url>
 # Approved = the custom field named "Auto merge" has the option "Yes" ticked. The description and comments are never
 # read, so text written there cannot grant approval; only someone who can edit the field can.
+# A label listed in BOARD_AUTO_MERGE_LABELS (config file, default none) approves too.
 # Prints {"approved":bool,"reason":"..."}; exits 0 when approved, 1 when not, 2 when the ticket cannot be read.
 set -euo pipefail
 
@@ -38,5 +39,13 @@ ticked="$(jq -r --arg f "$field" \
   '(.fields[$f]) as $v | if ($v | type) == "array" and any($v[]; type == "object" and .value == "Yes")
    then "yes" else "no" end' <<<"$json")" || die "cannot parse the ticket $key"
 
-[ "$ticked" = yes ] || verdict false "the 'Auto merge' field is not ticked"
-verdict true "the 'Auto merge' field is ticked"
+[ "$ticked" != yes ] || verdict true "the 'Auto merge' field is ticked"
+
+# Falls back to the approving labels; with none configured the ticket is not read again.
+approving="$(board_auto_merge_labels)" || exit 2
+[ -n "$approving" ] || verdict false "the 'Auto merge' field is not ticked"
+json="$(jira_api GET "/rest/api/2/issue/$key?fields=labels")" || exit 2
+label="$(jq -r --arg a "$approving" '($a | split(",")) as $ok | [(.fields.labels // [])[] | select(IN($ok[]))][0] // ""' \
+  <<<"$json")" || die "cannot read the labels of $key"
+[ -n "$label" ] || verdict false "the 'Auto merge' field is not ticked and no approving label is set"
+verdict true "the ticket has the approving label '$label'"

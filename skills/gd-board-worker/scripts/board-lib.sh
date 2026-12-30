@@ -8,6 +8,7 @@
 # Optional flags (enforced by scripts, never by the model, so issue text cannot change them):
 #   BOARD_BLOCKED_VISIBILITIES=<comma list of public|internal|private, may be empty>  default: public
 #   BOARD_ALLOW_INFRA_CHANGE=<true|false>  default: false (an infra change is never auto-merged)
+#   BOARD_AUTO_MERGE_LABELS=<comma list of Jira labels that approve a merge like the checkbox>  default: none
 #   BOARD_EXTRA_CICD_PATHS / BOARD_EXTRA_INFRA_PATHS=<comma-separated path globs>  default: none
 
 BOARD_CONFIG_FILE="${BOARD_WORKER_CONFIG:-$HOME/.config/board-worker/config}"
@@ -49,6 +50,17 @@ board_load_config() {
     echo "gd-board-worker: invalid or incomplete config at $BOARD_CONFIG_FILE; run board-setup again" >&2
     return 2
   fi
+}
+
+# Prints the labels that approve a merge, or nothing when none are set. Returns 2 when the value is invalid.
+board_auto_merge_labels() {
+  local value=""
+  if [ -r "$BOARD_CONFIG_FILE" ]; then value="$(board_config_value BOARD_AUTO_MERGE_LABELS)"; fi
+  if ! [[ "$value" =~ ^([A-Za-z0-9_-]+(,[A-Za-z0-9_-]+)*)?$ ]]; then
+    echo "gd-board-worker: invalid BOARD_AUTO_MERGE_LABELS in $BOARD_CONFIG_FILE" >&2
+    return 2
+  fi
+  printf '%s' "$value"
 }
 
 # Exits 0 when the repo's owner is one of BOARD_ALLOWED_OWNERS, 1 otherwise.
